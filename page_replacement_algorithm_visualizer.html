@@ -581,12 +581,62 @@
     /* 3-Column Interactive Virtual Memory Architecture View */
     .arch-grid {
       display: grid;
-      grid-template-columns: minmax(230px, 1fr) minmax(300px, 1.35fr) minmax(240px, 1fr);
-      gap: 16px;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: 12px;
       align-items: stretch;
     }
 
-    @media (max-width: 920px) {
+    .visualizer-workspace {
+      --left-panel-size: 40%;
+      display: grid;
+      grid-template-columns: minmax(320px, var(--left-panel-size)) 12px minmax(0, 1fr);
+      align-items: stretch;
+    }
+
+    .workspace-panel { min-width: 0; }
+
+    .workspace-divider {
+      position: relative;
+      display: grid;
+      place-items: center;
+      width: 12px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--ink-muted);
+      cursor: col-resize;
+      touch-action: none;
+      user-select: none;
+    }
+
+    .workspace-divider::before {
+      content: "";
+      width: 4px;
+      height: 40px;
+      border-radius: 999px;
+      background: var(--border-strong);
+      transition: background 140ms ease, height 140ms ease;
+    }
+
+    .workspace-divider:hover::before,
+    .workspace-divider:focus-visible::before,
+    .workspace-divider.is-dragging::before {
+      height: 56px;
+      background: var(--active-ink);
+    }
+
+    .workspace-divider:focus-visible {
+      outline: 2px solid var(--active-ink);
+      outline-offset: -2px;
+      border-radius: 6px;
+    }
+
+    @media (max-width: 1099px) {
+      .visualizer-workspace { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+      .workspace-divider { display: none; }
+    }
+
+    @media (max-width: 720px) {
       .arch-grid { grid-template-columns: 1fr; }
     }
 
@@ -855,12 +905,8 @@
        ========================================================================= */
     .metrics-bar {
       display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 12px;
-    }
-
-    @media (max-width: 720px) {
-      .metrics-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
 
     .metric-card {
@@ -1280,137 +1326,140 @@
         <div id="tapeTrack" class="tape-track"></div>
       </div>
 
-      <!-- 3-Column Interactive Virtual Memory Architecture View -->
-      <div class="arch-grid">
-        <!-- Left: CPU Request & Status -->
-        <div class="card arch-col">
-          <div class="arch-col-title">
-            <span>CPU Request &amp; Status</span>
-            <span id="cpuStepTag" class="mono">IDLE</span>
-          </div>
-          <div class="cpu-box">
-            <span class="cpu-req-label">Requested Page</span>
-            <div id="cpuPageId" class="cpu-page-id">&mdash;</div>
-            <span id="cpuBadge" class="status-badge waiting">WAITING</span>
-          </div>
-          <p id="cpuNarration" class="cpu-narration">
-            Input loaded. Click <strong>Next Step</strong> or press <strong>Space</strong> to send the first page request from the CPU.
-          </p>
-        </div>
-
-        <!-- Center: Physical Memory (RAM Frames) -->
-        <div class="card arch-col">
-          <div class="arch-col-title">
-            <span>RAM &mdash; Physical Page Frames</span>
-            <span id="ramUsageTag" class="mono">0 / 4 used</span>
-          </div>
-          <div id="ramFramesList" class="ram-list"></div>
-        </div>
-
-        <!-- Right: Algorithm Decision State & Disk -->
-        <div class="card arch-col">
-          <div class="arch-col-title">
-            <span id="decisionTitle">Algorithm Decision State</span>
-            <span id="algoBadge" class="mono">OPT</span>
-          </div>
-          <div id="decisionList" class="decision-list"></div>
-
-          <div class="disk-box">
-            <div class="arch-col-title" style="padding-bottom:6px;">
-              <span>Disk / Backing Store</span>
-              <span class="mono" style="font-weight:400;">Not in RAM</span>
-            </div>
-            <div id="diskChips" class="disk-chips"></div>
-          </div>
-        </div>
-      </div>
     </section>
 
-    <!-- =======================================================================
-         03 / LIVE PROGRESSIVE OUTPUT SYSTEM
-         ======================================================================= -->
-    <section class="section-block" aria-label="Live Output System">
-      <div class="section-kicker">
-        <span class="section-label">03 / LIVE OUTPUT</span>
-      </div>
-
-      <!-- Live Output Metrics Bar -->
-      <div class="metrics-bar">
-        <div class="card metric-card">
-          <span class="metric-label">Processed</span>
-          <span id="mProcessed" class="metric-value">0 / 14</span>
-        </div>
-        <div class="card metric-card">
-          <span class="metric-label">Page Faults (Miss)</span>
-          <span id="mFaults" class="metric-value fault">0</span>
-        </div>
-        <div class="card metric-card">
-          <span class="metric-label">Page Hits</span>
-          <span id="mHits" class="metric-value hit">0</span>
-        </div>
-        <div class="card metric-card">
-          <span class="metric-label">Fault Rate</span>
-          <span id="mFaultRate" class="metric-value fault">0.0%</span>
-        </div>
-        <div class="card metric-card">
-          <span class="metric-label">Hit Ratio</span>
-          <span id="mHitRate" class="metric-value hit">0.0%</span>
-        </div>
-      </div>
-
-      <!-- Output Card (Tabbed: Step-by-Step Output vs Compare All) -->
-      <div class="card">
-        <div class="output-header">
-          <div class="segmented" role="tablist">
-            <button id="tabStepOut" type="button" class="active">Step-by-Step Output</button>
-            <button id="tabCompareOut" type="button">Compare All (FIFO / LRU / MRU / OPT)</button>
+    <div id="visualizerWorkspace" class="visualizer-workspace">
+      <section class="workspace-panel output-sidebar" aria-label="Live Output System">
+        <div class="metrics-bar">
+          <div class="card metric-card">
+            <span class="metric-label">Processed</span>
+            <span id="mProcessed" class="metric-value">0 / 14</span>
           </div>
-          <button id="exportCsvBtn" class="btn btn-sm" type="button">Export CSV / Copy Output</button>
+          <div class="card metric-card">
+            <span class="metric-label">Page Faults (Miss)</span>
+            <span id="mFaults" class="metric-value fault">0</span>
+          </div>
+          <div class="card metric-card">
+            <span class="metric-label">Page Hits</span>
+            <span id="mHits" class="metric-value hit">0</span>
+          </div>
+          <div class="card metric-card">
+            <span class="metric-label">Fault Rate</span>
+            <span id="mFaultRate" class="metric-value fault">0.0%</span>
+          </div>
+          <div class="card metric-card">
+            <span class="metric-label">Hit Ratio</span>
+            <span id="mHitRate" class="metric-value hit">0.0%</span>
+          </div>
         </div>
 
-        <!-- TAB 1: Progressive Column-by-Column Table + Execution Log -->
-        <div id="stepOutPanel">
-          <div id="tableEmptyState" class="table-empty">
-            Click <strong>Next Step</strong> or <strong>Play</strong> to begin populating the output table step by step.
-          </div>
-          <div id="tableScrollWrap" class="table-scroll hidden">
-            <table id="outputTable" class="out-table"></table>
+        <div class="card">
+          <div class="output-header">
+            <div class="segmented" role="tablist">
+              <button id="tabStepOut" type="button" class="active">Step-by-Step Output</button>
+              <button id="tabCompareOut" type="button">Compare All (FIFO / LRU / MRU / OPT)</button>
+            </div>
+            <button id="exportCsvBtn" class="btn btn-sm" type="button">Export CSV / Copy Output</button>
           </div>
 
-          <div class="log-section">
-            <h3 class="log-title">Step-by-Step Execution Log</h3>
-            <div id="execLog" class="log-list">
-              <div class="log-entry" style="color:var(--ink-secondary); cursor:default;">
-                [Step 00] System initialized. Waiting for first CPU page request...
+          <div id="stepOutPanel">
+            <div id="tableEmptyState" class="table-empty">
+              Click <strong>Next Step</strong> or <strong>Play</strong> to begin populating the output table step by step.
+            </div>
+            <div id="tableScrollWrap" class="table-scroll hidden">
+              <table id="outputTable" class="out-table"></table>
+            </div>
+
+            <div class="log-section">
+              <h3 class="log-title">Step-by-Step Execution Log</h3>
+              <div id="execLog" class="log-list">
+                <div class="log-entry" style="color:var(--ink-secondary); cursor:default;">
+                  [Step 00] System initialized. Waiting for first CPU page request...
+                </div>
               </div>
             </div>
           </div>
-        </div>
 
-        <!-- TAB 2: Compare All 4 Algorithms + Bélády's Anomaly Chart -->
-        <div id="compareOutPanel" class="compare-panel hidden">
-          <div id="beladyBanner" class="belady-banner hidden"></div>
-          <div style="overflow-x:auto;">
-            <table class="cmp-table">
-              <thead>
-                <tr>
-                  <th>Algorithm</th>
-                  <th style="text-align:right;">Page Faults</th>
-                  <th style="text-align:right;">Page Hits</th>
-                  <th style="text-align:right;">Hit Ratio</th>
-                  <th style="text-align:right;">Fault Rate</th>
-                </tr>
-              </thead>
-              <tbody id="compareTableBody"></tbody>
-            </table>
-          </div>
-          <div class="chart-box">
-            <div class="chart-legend" id="compareChartLegend"></div>
-            <div id="compareChartHost"></div>
+          <div id="compareOutPanel" class="compare-panel hidden">
+            <div id="beladyBanner" class="belady-banner hidden"></div>
+            <div style="overflow-x:auto;">
+              <table class="cmp-table">
+                <thead>
+                  <tr>
+                    <th>Algorithm</th>
+                    <th style="text-align:right;">Page Faults</th>
+                    <th style="text-align:right;">Page Hits</th>
+                    <th style="text-align:right;">Hit Ratio</th>
+                    <th style="text-align:right;">Fault Rate</th>
+                  </tr>
+                </thead>
+                <tbody id="compareTableBody"></tbody>
+              </table>
+            </div>
+            <div class="chart-box">
+              <div class="chart-legend" id="compareChartLegend"></div>
+              <div id="compareChartHost"></div>
+            </div>
           </div>
         </div>
-      </div>
-    </section>
+      </section>
+
+      <div
+        id="workspaceDivider"
+        class="workspace-divider"
+        role="separator"
+        tabindex="0"
+        aria-label="Resize output and visualizer panels"
+        aria-orientation="vertical"
+        aria-valuemin="28"
+        aria-valuemax="46"
+        aria-valuenow="40"
+        aria-valuetext="Output panel 40%"
+      ></div>
+
+      <section class="workspace-panel visualizer-sidebar" aria-label="Memory and algorithm visualizer">
+        <div class="arch-grid">
+          <div class="card arch-col">
+            <div class="arch-col-title">
+              <span>CPU Request &amp; Status</span>
+              <span id="cpuStepTag" class="mono">IDLE</span>
+            </div>
+            <div class="cpu-box">
+              <span class="cpu-req-label">Requested Page</span>
+              <div id="cpuPageId" class="cpu-page-id">&mdash;</div>
+              <span id="cpuBadge" class="status-badge waiting">WAITING</span>
+            </div>
+            <p id="cpuNarration" class="cpu-narration">
+              Input loaded. Click <strong>Next Step</strong> or press <strong>Space</strong> to send the first page request from the CPU.
+            </p>
+          </div>
+
+          <div class="card arch-col">
+            <div class="arch-col-title">
+              <span>RAM &mdash; Physical Page Frames</span>
+              <span id="ramUsageTag" class="mono">0 / 4 used</span>
+            </div>
+            <div id="ramFramesList" class="ram-list"></div>
+          </div>
+
+          <div class="card arch-col">
+            <div class="arch-col-title">
+              <span id="decisionTitle">Algorithm Decision State</span>
+              <span id="algoBadge" class="mono">OPT</span>
+            </div>
+            <div id="decisionList" class="decision-list"></div>
+
+            <div class="disk-box">
+              <div class="arch-col-title" style="padding-bottom:6px;">
+                <span>Disk / Backing Store</span>
+                <span class="mono" style="font-weight:400;">Not in RAM</span>
+              </div>
+              <div id="diskChips" class="disk-chips"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
 
   </div>
 
@@ -1478,6 +1527,8 @@
         speedBtns: document.querySelectorAll('.speed-pills button'),
         finishBtn: document.getElementById('finishBtn'),
         progressPill: document.getElementById('progressPill'),
+        visualizerWorkspace: document.getElementById('visualizerWorkspace'),
+        workspaceDivider: document.getElementById('workspaceDivider'),
 
         tapeStatus: document.getElementById('tapeStatus'),
         tapeTrack: document.getElementById('tapeTrack'),
@@ -2319,6 +2370,63 @@
       // =======================================================================
       // 10. EVENT LISTENERS
       // =======================================================================
+      function initializeWorkspaceResizer() {
+        const minSize = 28;
+        const maxSize = 46;
+        const divider = el.workspaceDivider;
+        const workspace = el.visualizerWorkspace;
+        let activePointerId = null;
+
+        function setLeftPanelSize(size) {
+          const clampedSize = Math.min(maxSize, Math.max(minSize, size));
+          const roundedSize = Math.round(clampedSize);
+          workspace.style.setProperty('--left-panel-size', `${clampedSize}%`);
+          divider.setAttribute('aria-valuenow', String(roundedSize));
+          divider.setAttribute('aria-valuetext', `Output panel ${roundedSize}%`);
+        }
+
+        function resizeFromPointer(event) {
+          const bounds = workspace.getBoundingClientRect();
+          setLeftPanelSize(((event.clientX - bounds.left) / bounds.width) * 100);
+        }
+
+        divider.addEventListener('pointerdown', (event) => {
+          if (window.matchMedia('(max-width: 1099px)').matches) return;
+          activePointerId = event.pointerId;
+          divider.setPointerCapture(activePointerId);
+          divider.classList.add('is-dragging');
+          resizeFromPointer(event);
+          event.preventDefault();
+        });
+
+        divider.addEventListener('pointermove', (event) => {
+          if (event.pointerId === activePointerId) resizeFromPointer(event);
+        });
+
+        function stopResizing(event) {
+          if (event.pointerId !== activePointerId) return;
+          activePointerId = null;
+          divider.classList.remove('is-dragging');
+          if (divider.hasPointerCapture(event.pointerId)) {
+            divider.releasePointerCapture(event.pointerId);
+          }
+        }
+
+        divider.addEventListener('pointerup', stopResizing);
+        divider.addEventListener('pointercancel', stopResizing);
+        divider.addEventListener('keydown', (event) => {
+          const currentSize = parseFloat(getComputedStyle(workspace).getPropertyValue('--left-panel-size'));
+          if (event.key === 'ArrowLeft') setLeftPanelSize(currentSize - 2);
+          else if (event.key === 'ArrowRight') setLeftPanelSize(currentSize + 2);
+          else if (event.key === 'Home') setLeftPanelSize(minSize);
+          else if (event.key === 'End') setLeftPanelSize(maxSize);
+          else return;
+          event.preventDefault();
+        });
+      }
+
+      initializeWorkspaceResizer();
+
       el.initBtn.addEventListener('click', () => validateAndLoad(true));
       el.refInput.addEventListener('input', () => {
         const count = parseRefs(el.refInput.value).length;
@@ -2427,7 +2535,11 @@
 
       // Keyboard Shortcuts
       document.addEventListener('keydown', (e) => {
-        if (document.activeElement === el.refInput || document.activeElement === el.pushPageInput) return;
+        if (
+          document.activeElement === el.refInput ||
+          document.activeElement === el.pushPageInput ||
+          document.activeElement === el.workspaceDivider
+        ) return;
         if (e.key === 'ArrowRight') {
           e.preventDefault();
           stopPlay();
