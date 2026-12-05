@@ -1,0 +1,2455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Page Replacement — Step-by-Step Virtual Memory Visualizer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* =========================================================================
+       DESIGN TOKENS — Calm Editorial Studio Light Theme
+       ========================================================================= */
+    :root {
+      --bg-canvas: #F6F4EF;
+      --bg-card: #FFFFFF;
+      --bg-subtle: #EFECE5;
+      --bg-hover: #E9E5DC;
+
+      --border-hairline: #E4DFD5;
+      --border-strong: #CEC7B9;
+
+      --ink-primary: #1C1917;
+      --ink-secondary: #6B655E;
+      --ink-muted: #9A938A;
+
+      /* Semantic Accents */
+      --hit-ink: #15803D;
+      --hit-bg: #ECFDF5;
+      --hit-border: #BBF7D0;
+
+      --fault-ink: #C2410C;
+      --fault-bg: #FFF3EE;
+      --fault-border: #FDBA74;
+
+      --evict-ink: #B45309;
+      --evict-bg: #FEF7E6;
+      --evict-border: #FDE68A;
+
+      --active-ink: #1D4ED8;
+      --active-bg: #EFF6FF;
+      --active-border: #BFDBFE;
+
+      /* Chart Colors */
+      --col-fifo: #1D4ED8;
+      --col-lru: #B45309;
+      --col-mru: #C2410C;
+      --col-opt: #15803D;
+
+      --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-serif: 'Newsreader', Georgia, serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --shadow-card: 0 1px 2px rgba(28, 25, 23, 0.04), 0 6px 16px rgba(28, 25, 23, 0.025);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg-canvas);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hidden { display: none !important; }
+
+    /* =========================================================================
+       PAGE SHELL & HEADER
+       ========================================================================= */
+    .shell {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 28px 20px 64px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    .site-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .site-title {
+      font-family: var(--font-serif);
+      font-size: 30px;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      margin: 0;
+    }
+
+    .site-sub {
+      font-size: 13px;
+      color: var(--ink-secondary);
+      margin: 4px 0 0;
+    }
+
+    .pipeline-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-secondary);
+      background: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
+
+    .pipeline-pill span { color: var(--ink-primary); font-weight: 600; }
+
+    /* Section Headers ("01 / INPUT", etc.) */
+    .section-block {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .section-kicker {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .section-label {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-secondary);
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+    }
+
+    /* =========================================================================
+       SECTION 01 — INPUT SYSTEM
+       ========================================================================= */
+    .input-card {
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .input-grid {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 16px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field.grow { flex: 1 1 280px; }
+
+    .field-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .text-input {
+      height: 38px;
+      padding: 0 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--bg-canvas);
+      color: var(--ink-primary);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      outline: none;
+      width: 100%;
+      transition: border-color 140ms ease, background 140ms ease;
+    }
+
+    .text-input:focus {
+      border-color: var(--active-ink);
+      background: var(--bg-card);
+    }
+
+    .text-input.invalid {
+      border-color: var(--fault-ink);
+      background: var(--fault-bg);
+    }
+
+    /* Frame Stepper */
+    .stepper {
+      display: inline-flex;
+      align-items: center;
+      height: 38px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--bg-canvas);
+      overflow: hidden;
+    }
+
+    .stepper button {
+      width: 34px;
+      height: 100%;
+      border: none;
+      background: transparent;
+      color: var(--ink-primary);
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 120ms ease;
+    }
+
+    .stepper button:hover:not(:disabled) { background: var(--bg-hover); }
+    .stepper button:disabled { color: var(--ink-muted); cursor: not-allowed; }
+
+    .stepper-val {
+      min-width: 40px;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg-card);
+      border-left: 1px solid var(--border-hairline);
+      border-right: 1px solid var(--border-hairline);
+      font-family: var(--font-mono);
+      font-weight: 600;
+      font-size: 14px;
+    }
+
+    /* Segmented Control */
+    .segmented {
+      display: inline-flex;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-sm);
+      padding: 3px;
+      gap: 2px;
+      height: 38px;
+      align-items: center;
+    }
+
+    .segmented button {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 0 13px;
+      height: 30px;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: background 120ms ease, color 120ms ease, box-shadow 120ms ease;
+    }
+
+    .segmented button:hover { color: var(--ink-primary); }
+    .segmented button.active {
+      background: var(--bg-card);
+      color: var(--ink-primary);
+      box-shadow: 0 1px 2px rgba(28, 25, 23, 0.08);
+    }
+
+    /* Buttons */
+    .btn {
+      appearance: none;
+      height: 38px;
+      padding: 0 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 120ms ease, border-color 120ms ease, transform 80ms ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) { background: var(--bg-hover); }
+    .btn:active:not(:disabled) { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-primary {
+      background: var(--ink-primary);
+      color: #FFFFFF;
+      border-color: var(--ink-primary);
+    }
+
+    .btn-primary:hover:not(:disabled) { background: #332F2B; }
+
+    .btn-accent {
+      background: var(--active-ink);
+      color: #FFFFFF;
+      border-color: var(--active-ink);
+    }
+
+    .btn-accent:hover:not(:disabled) { background: #1E40AF; }
+
+    .btn-sm { height: 32px; padding: 0 12px; font-size: 12px; }
+
+    /* Presets & Live Push Row */
+    .input-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-hairline);
+    }
+
+    .presets-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .presets-title {
+      font-size: 12px;
+      color: var(--ink-secondary);
+      margin-right: 2px;
+    }
+
+    .pill-btn {
+      appearance: none;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-canvas);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 500;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 120ms ease, border-color 120ms ease;
+    }
+
+    .pill-btn:hover {
+      background: var(--bg-hover);
+      border-color: var(--border-strong);
+    }
+
+    /* Live Push Inline Control */
+    .live-push-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-hairline);
+      padding: 4px 6px 4px 10px;
+      border-radius: var(--radius-sm);
+    }
+
+    .live-push-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+    }
+
+    .live-push-input {
+      width: 56px;
+      height: 28px;
+      padding: 0 8px;
+      border: 1px solid var(--border-strong);
+      border-radius: 4px;
+      background: var(--bg-card);
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      text-align: center;
+      outline: none;
+    }
+
+    .live-push-input:focus { border-color: var(--active-ink); }
+
+    .input-error {
+      font-size: 12px;
+      color: var(--fault-ink);
+      display: none;
+    }
+
+    .input-error.visible { display: block; }
+
+    /* =========================================================================
+       SECTION 02 — STEP-BY-STEP LIVE VISUALIZER STAGE
+       ========================================================================= */
+    .controller-bar {
+      position: sticky;
+      top: 12px;
+      z-index: 20;
+      padding: 12px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+    }
+
+    .ctrl-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .speed-pills {
+      display: inline-flex;
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      height: 32px;
+    }
+
+    .speed-pills button {
+      border: none;
+      background: var(--bg-card);
+      color: var(--ink-secondary);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 0 8px;
+      cursor: pointer;
+    }
+
+    .speed-pills button.active {
+      background: var(--bg-subtle);
+      color: var(--ink-primary);
+      font-weight: 600;
+    }
+
+    .progress-meta {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .progress-pill {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--active-ink);
+      background: var(--active-bg);
+      border: 1px solid var(--active-border);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .kbd-hint {
+      font-size: 11.5px;
+      color: var(--ink-muted);
+    }
+
+    /* Reference Stream Tape */
+    .tape-card {
+      padding: 14px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .tape-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      color: var(--ink-secondary);
+    }
+
+    .tape-track {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 4px 2px 6px;
+      scroll-behavior: smooth;
+    }
+
+    .tape-track::-webkit-scrollbar { height: 6px; }
+    .tape-track::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; }
+
+    .tape-chip {
+      position: relative;
+      min-width: 40px;
+      height: 40px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-canvas);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink-primary);
+      flex-shrink: 0;
+      transition: all 180ms ease;
+    }
+
+    .tape-chip .step-num {
+      font-size: 9px;
+      font-weight: 500;
+      color: var(--ink-muted);
+      line-height: 1;
+      margin-bottom: 2px;
+    }
+
+    .tape-chip.done {
+      cursor: pointer;
+      background: var(--bg-card);
+    }
+
+    .tape-chip.done:hover { border-color: var(--border-strong); }
+
+    .tape-chip.active {
+      background: var(--active-bg);
+      border-color: var(--active-ink);
+      color: var(--active-ink);
+      transform: scale(1.08);
+      box-shadow: 0 2px 8px rgba(29, 78, 216, 0.14);
+      z-index: 2;
+    }
+
+    .tape-chip.active .step-num { color: var(--active-ink); }
+
+    .tape-chip.upcoming {
+      opacity: 0.42;
+      background: var(--bg-subtle);
+    }
+
+    .tape-dot {
+      position: absolute;
+      top: -4px;
+      right: -4px;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      border: 1.5px solid #FFFFFF;
+    }
+
+    .tape-dot.hit { background: var(--hit-ink); }
+    .tape-dot.miss { background: var(--fault-ink); }
+
+    /* 3-Column Interactive Virtual Memory Architecture View */
+    .arch-grid {
+      display: grid;
+      grid-template-columns: minmax(230px, 1fr) minmax(300px, 1.35fr) minmax(240px, 1fr);
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 920px) {
+      .arch-grid { grid-template-columns: 1fr; }
+    }
+
+    .arch-col {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .arch-col-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--ink-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    /* Left Column: CPU Request */
+    .cpu-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: 16px 12px;
+      border-radius: var(--radius-md);
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-hairline);
+      gap: 8px;
+    }
+
+    .cpu-req-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-secondary);
+    }
+
+    .cpu-page-id {
+      font-family: var(--font-mono);
+      font-size: 36px;
+      font-weight: 600;
+      line-height: 1.1;
+      color: var(--ink-primary);
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+    }
+
+    .status-badge.waiting { background: var(--bg-subtle); color: var(--ink-secondary); border-color: var(--border-strong); }
+    .status-badge.hit { background: var(--hit-bg); color: var(--hit-ink); border-color: var(--hit-border); }
+    .status-badge.load { background: var(--fault-bg); color: var(--fault-ink); border-color: var(--fault-border); }
+    .status-badge.replace { background: var(--fault-bg); color: var(--fault-ink); border-color: var(--fault-border); }
+
+    .cpu-narration {
+      font-family: var(--font-serif);
+      font-size: 16.5px;
+      line-height: 1.5;
+      color: var(--ink-primary);
+      margin: 0;
+    }
+
+    /* Center Column: Physical Memory (RAM Frames) */
+    .ram-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    @keyframes pulseHit {
+      0% { box-shadow: 0 0 0 0 rgba(21, 128, 61, 0.35); }
+      70% { box-shadow: 0 0 0 8px rgba(21, 128, 61, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(21, 128, 61, 0); }
+    }
+
+    @keyframes slideLoad {
+      from { opacity: 0.4; transform: translateX(10px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    .frame-card {
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      background: var(--bg-canvas);
+      padding: 11px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: background 180ms ease, border-color 180ms ease;
+    }
+
+    .frame-card.is-hit {
+      background: var(--hit-bg);
+      border-color: var(--hit-ink);
+      animation: pulseHit 550ms ease;
+    }
+
+    .frame-card.is-loaded {
+      background: var(--fault-bg);
+      border-color: var(--fault-ink);
+      animation: slideLoad 260ms ease;
+    }
+
+    .frame-card.is-replaced {
+      background: var(--fault-bg);
+      border-color: var(--fault-ink);
+      animation: slideLoad 260ms ease;
+    }
+
+    .frame-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .frame-id {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      text-transform: uppercase;
+    }
+
+    .frame-page-val {
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--ink-primary);
+    }
+
+    .frame-page-val.empty {
+      font-size: 14px;
+      font-weight: 400;
+      color: var(--ink-muted);
+      font-style: italic;
+      font-family: var(--font-sans);
+    }
+
+    .frame-tags {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .mini-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 4px;
+      text-transform: uppercase;
+    }
+
+    .mini-tag.hit { background: var(--hit-ink); color: #FFFFFF; }
+    .mini-tag.loaded { background: var(--fault-ink); color: #FFFFFF; }
+    .mini-tag.victim { background: var(--evict-bg); color: var(--evict-ink); border: 1px solid var(--evict-border); }
+
+    .frame-meta {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-secondary);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .swap-indicator {
+      margin-top: 2px;
+      padding: 5px 8px;
+      border-radius: 5px;
+      background: var(--evict-bg);
+      border: 1px solid var(--evict-border);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--evict-ink);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    /* Right Column: Decision State & Disk */
+    .decision-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .decision-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-canvas);
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    .decision-item.next-victim {
+      background: var(--evict-bg);
+      border-color: var(--evict-border);
+    }
+
+    .disk-box {
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-hairline);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .disk-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .disk-chip {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 500;
+      padding: 3px 8px;
+      border-radius: 5px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-hairline);
+      color: var(--ink-secondary);
+    }
+
+    .disk-chip.just-evicted {
+      background: var(--evict-bg);
+      border-color: var(--evict-ink);
+      color: var(--evict-ink);
+      font-weight: 600;
+    }
+
+    .disk-chip.just-fetched {
+      background: var(--active-bg);
+      border-color: var(--active-border);
+      color: var(--active-ink);
+      text-decoration: line-through;
+    }
+
+    /* =========================================================================
+       SECTION 03 — PROGRESSIVE OUTPUT SYSTEM
+       ========================================================================= */
+    .metrics-bar {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 720px) {
+      .metrics-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    .metric-card {
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .metric-label {
+      font-size: 11.5px;
+      color: var(--ink-secondary);
+      font-weight: 500;
+    }
+
+    .metric-value {
+      font-family: var(--font-mono);
+      font-size: 22px;
+      font-weight: 600;
+      color: var(--ink-primary);
+    }
+
+    .metric-value.fault { color: var(--fault-ink); }
+    .metric-value.hit { color: var(--hit-ink); }
+
+    /* Output Card Header with Tabs */
+    .output-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border-hairline);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    /* Progressive Output Frame Table */
+    .table-empty {
+      padding: 44px 20px;
+      text-align: center;
+      color: var(--ink-secondary);
+      font-size: 13.5px;
+    }
+
+    .table-scroll {
+      overflow-x: auto;
+      padding: 18px 20px;
+      scroll-behavior: smooth;
+    }
+
+    .table-scroll::-webkit-scrollbar { height: 7px; }
+    .table-scroll::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; }
+
+    .out-table {
+      border-collapse: separate;
+      border-spacing: 6px 0;
+    }
+
+    .out-table th, .out-table td {
+      text-align: center;
+      vertical-align: middle;
+    }
+
+    .row-hdr {
+      position: sticky;
+      left: 0;
+      z-index: 2;
+      background: var(--bg-card);
+      text-align: right !important;
+      padding: 6px 14px 6px 4px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      white-space: nowrap;
+    }
+
+    @keyframes colEnter {
+      from { opacity: 0; transform: translateX(8px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    .out-col {
+      min-width: 52px;
+      width: 52px;
+      cursor: pointer;
+    }
+
+    .out-col.is-new {
+      animation: colEnter 240ms ease;
+    }
+
+    .out-step-idx {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--ink-muted);
+      padding-bottom: 4px;
+    }
+
+    .out-ref {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 600;
+      padding: 6px 0;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-hairline);
+      border-bottom: none;
+      border-radius: 6px 6px 0 0;
+    }
+
+    .out-ref.current {
+      background: var(--active-ink);
+      color: #FFFFFF;
+      border-color: var(--active-ink);
+    }
+
+    .out-slot {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 500;
+      height: 36px;
+      border-left: 1px solid var(--border-hairline);
+      border-right: 1px solid var(--border-hairline);
+      border-top: 1px solid var(--border-hairline);
+      background: var(--bg-card);
+    }
+
+    .out-slot.last {
+      border-bottom: 1px solid var(--border-hairline);
+      border-radius: 0 0 6px 6px;
+    }
+
+    .out-slot.current {
+      border-left-color: var(--active-ink);
+      border-right-color: var(--active-ink);
+    }
+
+    .out-slot.current.last { border-bottom-color: var(--active-ink); }
+
+    .out-slot.hit { background: var(--hit-bg); color: var(--hit-ink); font-weight: 700; }
+    .out-slot.miss { background: var(--fault-bg); color: var(--fault-ink); font-weight: 700; }
+
+    .out-res {
+      padding-top: 8px;
+    }
+
+    .res-pill {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+
+    .res-pill.hit { background: var(--hit-bg); color: var(--hit-ink); border: 1px solid var(--hit-border); }
+    .res-pill.miss { background: var(--fault-bg); color: var(--fault-ink); border: 1px solid var(--fault-border); }
+
+    .out-evict {
+      padding-top: 4px;
+      height: 20px;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      color: var(--evict-ink);
+      white-space: nowrap;
+    }
+
+    /* Step-by-Step Output Execution Log */
+    .log-section {
+      border-top: 1px solid var(--border-hairline);
+      padding: 16px 20px;
+      background: var(--bg-canvas);
+      border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+    }
+
+    .log-title {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-secondary);
+      margin: 0 0 10px;
+    }
+
+    .log-list {
+      max-height: 210px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    .log-entry {
+      padding: 7px 10px;
+      border-radius: 6px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      color: var(--ink-primary);
+      cursor: pointer;
+    }
+
+    .log-entry.latest {
+      border-left: 3px solid var(--active-ink);
+      background: #FCFDFE;
+    }
+
+    .log-hit { color: var(--hit-ink); font-weight: 600; }
+    .log-miss { color: var(--fault-ink); font-weight: 600; }
+
+    /* Compare All Panel */
+    .compare-panel {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .belady-banner {
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      background: var(--evict-bg);
+      border: 1px solid var(--evict-border);
+      border-left: 3px solid var(--evict-ink);
+      font-size: 13px;
+    }
+
+    .belady-banner strong { color: var(--evict-ink); }
+
+    .cmp-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .cmp-table th {
+      text-align: left;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-secondary);
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .cmp-table td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border-hairline);
+      font-size: 13px;
+    }
+
+    .cmp-table tr:last-child td { border-bottom: none; }
+    .cmp-table tr.best { background: #FAFDFB; }
+
+    .best-tag {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--hit-ink);
+      background: var(--hit-bg);
+      border: 1px solid var(--hit-border);
+      padding: 2px 6px;
+      border-radius: 4px;
+      margin-left: 6px;
+    }
+
+    .chart-box {
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      background: var(--bg-canvas);
+    }
+
+    .chart-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 12px;
+      margin-bottom: 10px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 500;
+    }
+
+    .legend-swatch {
+      width: 12px;
+      height: 3px;
+      border-radius: 2px;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+
+    <!-- HEADER -->
+    <header class="site-header">
+      <div>
+        <h1 class="site-title">Page Replacement Visualizer</h1>
+        <p class="site-sub">Interactive Virtual Memory Simulator &mdash; FIFO, LRU, MRU &amp; Optimal</p>
+      </div>
+      <div class="pipeline-pill">
+        <span>01 Input</span> &rarr; <span>02 Live Step Engine</span> &rarr; <span>03 Progressive Output</span>
+      </div>
+    </header>
+
+    <!-- =======================================================================
+         01 / INPUT SYSTEM
+         ======================================================================= -->
+    <section class="section-block" aria-label="Input System">
+      <div class="section-kicker">
+        <span class="section-label">01 / INPUT</span>
+      </div>
+
+      <div class="card input-card">
+        <div class="input-grid">
+          <div class="field grow">
+            <label class="field-label" for="refInput">
+              <span>Reference String (comma or space separated)</span>
+              <span id="parsedCount" class="mono" style="color:var(--ink-primary);">14 pages</span>
+            </label>
+            <input
+              id="refInput"
+              class="text-input"
+              type="text"
+              value="7, 0, 1, 2, 0, 3, 0, 4, 2, 3, 0, 3, 2, 3"
+              placeholder="e.g., 7, 0, 1, 2, 0, 3, 0, 4"
+              autocomplete="off"
+              spellcheck="false"
+            />
+          </div>
+
+          <div class="field">
+            <span class="field-label">Page Frames</span>
+            <div class="stepper">
+              <button id="decFrameBtn" type="button" aria-label="Decrease frames">&minus;</button>
+              <span id="frameVal" class="stepper-val">4</span>
+              <button id="incFrameBtn" type="button" aria-label="Increase frames">+</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="field-label">Algorithm</span>
+            <div class="segmented" id="algoSelector" role="tablist">
+              <button type="button" data-algo="FIFO">FIFO</button>
+              <button type="button" data-algo="LRU">LRU</button>
+              <button type="button" data-algo="MRU">MRU</button>
+              <button type="button" data-algo="OPT" class="active">Optimal</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <button id="initBtn" class="btn btn-primary" type="button">Initialize / Load Input</button>
+          </div>
+        </div>
+
+        <div id="inputError" class="input-error" role="alert"></div>
+
+        <div class="input-footer">
+          <div class="presets-group">
+            <span class="presets-title">Presets:</span>
+            <button type="button" class="pill-btn" data-preset="fifo1">Slide Ex 1 (FIFO)</button>
+            <button type="button" class="pill-btn" data-preset="slide24">Slide Ex 2&ndash;4 (OPT/LRU/MRU)</button>
+            <button type="button" class="pill-btn" data-preset="classic">Textbook Classic</button>
+            <button type="button" class="pill-btn" data-preset="belady">B&eacute;l&aacute;dy&rsquo;s Anomaly</button>
+            <button type="button" id="randomBtn" class="pill-btn">Random</button>
+          </div>
+
+          <!-- Live Push Mode -->
+          <div class="live-push-box">
+            <span class="live-push-label">Push Page:</span>
+            <input id="pushPageInput" class="live-push-input" type="text" maxlength="3" placeholder="e.g. 5" aria-label="New page ID" />
+            <button id="pushPageBtn" class="btn btn-sm" type="button">+ Add &amp; Step</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         02 / STEP-BY-STEP VISUALIZER STAGE
+         ======================================================================= -->
+    <section class="section-block" aria-label="Step-by-Step Visualizer">
+      <div class="section-kicker">
+        <span class="section-label">02 / STEP-BY-STEP VISUALIZER</span>
+      </div>
+
+      <!-- Sticky Step Controller Bar -->
+      <div class="card controller-bar">
+        <div class="ctrl-group">
+          <button id="resetBtn" class="btn btn-sm" type="button">Reset (Step 0)</button>
+          <button id="prevBtn" class="btn btn-sm" type="button">&larr; Prev</button>
+          <button id="nextBtn" class="btn btn-accent btn-sm" type="button">Next Step &rarr;</button>
+          <button id="playBtn" class="btn btn-sm" type="button">&#9654; Play</button>
+          <div class="speed-pills" role="group" aria-label="Playback speed">
+            <button type="button" data-speed="1300">0.5&times;</button>
+            <button type="button" data-speed="700" class="active">1&times;</button>
+            <button type="button" data-speed="320">2&times;</button>
+          </div>
+          <button id="finishBtn" class="btn btn-sm" type="button">Finish All &#9197;</button>
+        </div>
+
+        <div class="progress-meta">
+          <span id="progressPill" class="progress-pill">Step 0 of 14</span>
+          <span class="kbd-hint">&larr;/&rarr; Step &middot; Space Play &middot; R Reset</span>
+        </div>
+      </div>
+
+      <!-- Live Reference Stream Tape -->
+      <div class="card tape-card">
+        <div class="tape-header">
+          <span><strong>Reference Stream Tape</strong> &mdash; Click any processed page to jump to that step</span>
+          <span id="tapeStatus" class="mono">Ready at Step 0</span>
+        </div>
+        <div id="tapeTrack" class="tape-track"></div>
+      </div>
+
+      <!-- 3-Column Interactive Virtual Memory Architecture View -->
+      <div class="arch-grid">
+        <!-- Left: CPU Request & Status -->
+        <div class="card arch-col">
+          <div class="arch-col-title">
+            <span>CPU Request &amp; Status</span>
+            <span id="cpuStepTag" class="mono">IDLE</span>
+          </div>
+          <div class="cpu-box">
+            <span class="cpu-req-label">Requested Page</span>
+            <div id="cpuPageId" class="cpu-page-id">&mdash;</div>
+            <span id="cpuBadge" class="status-badge waiting">WAITING</span>
+          </div>
+          <p id="cpuNarration" class="cpu-narration">
+            Input loaded. Click <strong>Next Step</strong> or press <strong>Space</strong> to send the first page request from the CPU.
+          </p>
+        </div>
+
+        <!-- Center: Physical Memory (RAM Frames) -->
+        <div class="card arch-col">
+          <div class="arch-col-title">
+            <span>RAM &mdash; Physical Page Frames</span>
+            <span id="ramUsageTag" class="mono">0 / 4 used</span>
+          </div>
+          <div id="ramFramesList" class="ram-list"></div>
+        </div>
+
+        <!-- Right: Algorithm Decision State & Disk -->
+        <div class="card arch-col">
+          <div class="arch-col-title">
+            <span id="decisionTitle">Algorithm Decision State</span>
+            <span id="algoBadge" class="mono">OPT</span>
+          </div>
+          <div id="decisionList" class="decision-list"></div>
+
+          <div class="disk-box">
+            <div class="arch-col-title" style="padding-bottom:6px;">
+              <span>Disk / Backing Store</span>
+              <span class="mono" style="font-weight:400;">Not in RAM</span>
+            </div>
+            <div id="diskChips" class="disk-chips"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         03 / LIVE PROGRESSIVE OUTPUT SYSTEM
+         ======================================================================= -->
+    <section class="section-block" aria-label="Live Output System">
+      <div class="section-kicker">
+        <span class="section-label">03 / LIVE OUTPUT</span>
+      </div>
+
+      <!-- Live Output Metrics Bar -->
+      <div class="metrics-bar">
+        <div class="card metric-card">
+          <span class="metric-label">Processed</span>
+          <span id="mProcessed" class="metric-value">0 / 14</span>
+        </div>
+        <div class="card metric-card">
+          <span class="metric-label">Page Faults (Miss)</span>
+          <span id="mFaults" class="metric-value fault">0</span>
+        </div>
+        <div class="card metric-card">
+          <span class="metric-label">Page Hits</span>
+          <span id="mHits" class="metric-value hit">0</span>
+        </div>
+        <div class="card metric-card">
+          <span class="metric-label">Fault Rate</span>
+          <span id="mFaultRate" class="metric-value fault">0.0%</span>
+        </div>
+        <div class="card metric-card">
+          <span class="metric-label">Hit Ratio</span>
+          <span id="mHitRate" class="metric-value hit">0.0%</span>
+        </div>
+      </div>
+
+      <!-- Output Card (Tabbed: Step-by-Step Output vs Compare All) -->
+      <div class="card">
+        <div class="output-header">
+          <div class="segmented" role="tablist">
+            <button id="tabStepOut" type="button" class="active">Step-by-Step Output</button>
+            <button id="tabCompareOut" type="button">Compare All (FIFO / LRU / MRU / OPT)</button>
+          </div>
+          <button id="exportCsvBtn" class="btn btn-sm" type="button">Export CSV / Copy Output</button>
+        </div>
+
+        <!-- TAB 1: Progressive Column-by-Column Table + Execution Log -->
+        <div id="stepOutPanel">
+          <div id="tableEmptyState" class="table-empty">
+            Click <strong>Next Step</strong> or <strong>Play</strong> to begin populating the output table step by step.
+          </div>
+          <div id="tableScrollWrap" class="table-scroll hidden">
+            <table id="outputTable" class="out-table"></table>
+          </div>
+
+          <div class="log-section">
+            <h3 class="log-title">Step-by-Step Execution Log</h3>
+            <div id="execLog" class="log-list">
+              <div class="log-entry" style="color:var(--ink-secondary); cursor:default;">
+                [Step 00] System initialized. Waiting for first CPU page request...
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: Compare All 4 Algorithms + Bélády's Anomaly Chart -->
+        <div id="compareOutPanel" class="compare-panel hidden">
+          <div id="beladyBanner" class="belady-banner hidden"></div>
+          <div style="overflow-x:auto;">
+            <table class="cmp-table">
+              <thead>
+                <tr>
+                  <th>Algorithm</th>
+                  <th style="text-align:right;">Page Faults</th>
+                  <th style="text-align:right;">Page Hits</th>
+                  <th style="text-align:right;">Hit Ratio</th>
+                  <th style="text-align:right;">Fault Rate</th>
+                </tr>
+              </thead>
+              <tbody id="compareTableBody"></tbody>
+            </table>
+          </div>
+          <div class="chart-box">
+            <div class="chart-legend" id="compareChartLegend"></div>
+            <div id="compareChartHost"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =======================================================================
+      // 1. CONSTANTS & PRESETS
+      // =======================================================================
+      const ALGOS = {
+        FIFO: { name: 'FIFO', full: 'First In, First Out', color: '#1D4ED8' },
+        LRU:  { name: 'LRU',  full: 'Least Recently Used', color: '#B45309' },
+        MRU:  { name: 'MRU',  full: 'Most Recently Used',  color: '#C2410C' },
+        OPT:  { name: 'Optimal', full: 'Optimal (OPT)',    color: '#15803D' }
+      };
+      const ALGO_KEYS = ['FIFO', 'LRU', 'MRU', 'OPT'];
+
+      const PRESETS = {
+        fifo1:   { str: '1, 3, 0, 3, 5, 6, 3', frames: 3, algo: 'FIFO' },
+        slide24: { str: '7, 0, 1, 2, 0, 3, 0, 4, 2, 3, 0, 3, 2, 3', frames: 4, algo: 'OPT' },
+        classic: { str: '7, 0, 1, 2, 0, 3, 0, 4, 2, 3, 0, 3, 2, 1, 2, 0, 1, 7, 0, 1', frames: 3, algo: 'FIFO' },
+        belady:  { str: '1, 2, 3, 4, 1, 2, 5, 1, 2, 3, 4, 5', frames: 3, algo: 'FIFO' }
+      };
+
+      // =======================================================================
+      // 2. APPLICATION STATE
+      //    currentStep = 0 means initial empty state (before Step 1).
+      //    currentStep = k (1..N) means steps 1..k have been executed.
+      // =======================================================================
+      const state = {
+        refs: [],
+        frameCount: 4,
+        algo: 'OPT',
+        sim: null,
+        currentStep: 0,
+        lastRenderedStep: 0,
+        isPlaying: false,
+        speedMs: 700,
+        timer: null,
+        outputTab: 'step' // 'step' | 'compare'
+      };
+
+      // =======================================================================
+      // 3. DOM REFERENCES
+      // =======================================================================
+      const el = {
+        refInput: document.getElementById('refInput'),
+        parsedCount: document.getElementById('parsedCount'),
+        decFrameBtn: document.getElementById('decFrameBtn'),
+        incFrameBtn: document.getElementById('incFrameBtn'),
+        frameVal: document.getElementById('frameVal'),
+        algoBtns: document.querySelectorAll('#algoSelector button'),
+        initBtn: document.getElementById('initBtn'),
+        inputError: document.getElementById('inputError'),
+        presetBtns: document.querySelectorAll('[data-preset]'),
+        randomBtn: document.getElementById('randomBtn'),
+        pushPageInput: document.getElementById('pushPageInput'),
+        pushPageBtn: document.getElementById('pushPageBtn'),
+
+        resetBtn: document.getElementById('resetBtn'),
+        prevBtn: document.getElementById('prevBtn'),
+        nextBtn: document.getElementById('nextBtn'),
+        playBtn: document.getElementById('playBtn'),
+        speedBtns: document.querySelectorAll('.speed-pills button'),
+        finishBtn: document.getElementById('finishBtn'),
+        progressPill: document.getElementById('progressPill'),
+
+        tapeStatus: document.getElementById('tapeStatus'),
+        tapeTrack: document.getElementById('tapeTrack'),
+
+        cpuStepTag: document.getElementById('cpuStepTag'),
+        cpuPageId: document.getElementById('cpuPageId'),
+        cpuBadge: document.getElementById('cpuBadge'),
+        cpuNarration: document.getElementById('cpuNarration'),
+        ramUsageTag: document.getElementById('ramUsageTag'),
+        ramFramesList: document.getElementById('ramFramesList'),
+        decisionTitle: document.getElementById('decisionTitle'),
+        algoBadge: document.getElementById('algoBadge'),
+        decisionList: document.getElementById('decisionList'),
+        diskChips: document.getElementById('diskChips'),
+
+        mProcessed: document.getElementById('mProcessed'),
+        mFaults: document.getElementById('mFaults'),
+        mHits: document.getElementById('mHits'),
+        mFaultRate: document.getElementById('mFaultRate'),
+        mHitRate: document.getElementById('mHitRate'),
+
+        tabStepOut: document.getElementById('tabStepOut'),
+        tabCompareOut: document.getElementById('tabCompareOut'),
+        exportCsvBtn: document.getElementById('exportCsvBtn'),
+        stepOutPanel: document.getElementById('stepOutPanel'),
+        compareOutPanel: document.getElementById('compareOutPanel'),
+        tableEmptyState: document.getElementById('tableEmptyState'),
+        tableScrollWrap: document.getElementById('tableScrollWrap'),
+        outputTable: document.getElementById('outputTable'),
+        execLog: document.getElementById('execLog'),
+
+        beladyBanner: document.getElementById('beladyBanner'),
+        compareTableBody: document.getElementById('compareTableBody'),
+        compareChartLegend: document.getElementById('compareChartLegend'),
+        compareChartHost: document.getElementById('compareChartHost')
+      };
+
+      // =======================================================================
+      // 4. CORE SIMULATION ENGINE (Accurate FIFO, LRU, MRU, Optimal)
+      // =======================================================================
+      function runSimulation(algo, refs, frameCount) {
+        const frames = new Array(frameCount).fill(null);
+        const arrivalStep = new Map();  // page -> 1-based step arrived
+        const lastUsedStep = new Map(); // page -> 1-based step last accessed
+        const fifoQueue = [];           // arrival order: index 0 is oldest
+
+        const allUniquePages = Array.from(new Set(refs));
+        const steps = [];
+        let faults = 0;
+        let hits = 0;
+
+        for (let i = 0; i < refs.length; i++) {
+          const stepNum = i + 1;
+          const page = refs[i];
+          const existingIdx = frames.indexOf(page);
+
+          let outcome = 'HIT'; // 'HIT' | 'LOAD' | 'REPLACE'
+          let affectedFrame = -1;
+          let evictedPage = null;
+          let victimReasonShort = '';
+          let narration = '';
+
+          if (existingIdx !== -1) {
+            outcome = 'HIT';
+            hits++;
+            affectedFrame = existingIdx;
+            lastUsedStep.set(page, stepNum);
+            narration = `Page ${page} is already in Frame ${existingIdx}. Direct RAM access — no disk I/O required.`;
+          } else {
+            faults++;
+            const emptyIdx = frames.indexOf(null);
+
+            if (emptyIdx !== -1) {
+              outcome = 'LOAD';
+              frames[emptyIdx] = page;
+              affectedFrame = emptyIdx;
+              arrivalStep.set(page, stepNum);
+              lastUsedStep.set(page, stepNum);
+              fifoQueue.push(page);
+              narration = `Page ${page} is not in RAM. Loaded from disk into empty Frame ${emptyIdx}.`;
+            } else {
+              outcome = 'REPLACE';
+              let victimPage = null;
+              let victimIdx = -1;
+
+              if (algo === 'FIFO') {
+                victimPage = fifoQueue.shift();
+                victimIdx = frames.indexOf(victimPage);
+                const arr = arrivalStep.get(victimPage);
+                fifoQueue.push(page);
+                victimReasonShort = `FIFO arrived #${arr}`;
+                narration = `RAM is full. FIFO evicts Page ${victimPage} from Frame ${victimIdx} (oldest, arrived at step ${arr}) and loads Page ${page}.`;
+              } else if (algo === 'LRU') {
+                let minUsed = Infinity;
+                for (let f = 0; f < frameCount; f++) {
+                  const p = frames[f];
+                  const lu = lastUsedStep.get(p);
+                  if (lu < minUsed) {
+                    minUsed = lu;
+                    victimPage = p;
+                    victimIdx = f;
+                  }
+                }
+                victimReasonShort = `LRU @ step ${minUsed}`;
+                narration = `RAM is full. LRU evicts Page ${victimPage} from Frame ${victimIdx} (least recently used at step ${minUsed}) and loads Page ${page}.`;
+              } else if (algo === 'MRU') {
+                let maxUsed = -1;
+                for (let f = 0; f < frameCount; f++) {
+                  const p = frames[f];
+                  const lu = lastUsedStep.get(p);
+                  if (lu > maxUsed) {
+                    maxUsed = lu;
+                    victimPage = p;
+                    victimIdx = f;
+                  }
+                }
+                victimReasonShort = `MRU @ step ${maxUsed}`;
+                narration = `RAM is full. MRU evicts Page ${victimPage} from Frame ${victimIdx} (most recently used at step ${maxUsed}) and loads Page ${page}.`;
+              } else if (algo === 'OPT') {
+                let farthestNext = -1;
+                let earliestArr = Infinity;
+                for (let f = 0; f < frameCount; f++) {
+                  const p = frames[f];
+                  let nextUse = Infinity;
+                  for (let k = i + 1; k < refs.length; k++) {
+                    if (refs[k] === p) {
+                      nextUse = k + 1; // 1-based step
+                      break;
+                    }
+                  }
+                  const arr = arrivalStep.get(p);
+                  if (nextUse > farthestNext || (nextUse === farthestNext && arr < earliestArr)) {
+                    farthestNext = nextUse;
+                    earliestArr = arr;
+                    victimPage = p;
+                    victimIdx = f;
+                  }
+                }
+                victimReasonShort = farthestNext === Infinity ? 'OPT never used again' : `OPT next @ step ${farthestNext}`;
+                const detail = farthestNext === Infinity
+                  ? 'never used again'
+                  : `not needed until step ${farthestNext}`;
+                narration = `RAM is full. Optimal evicts Page ${victimPage} from Frame ${victimIdx} (${detail}) and loads Page ${page}.`;
+              }
+
+              evictedPage = victimPage;
+              arrivalStep.delete(victimPage);
+              lastUsedStep.delete(victimPage);
+
+              frames[victimIdx] = page;
+              affectedFrame = victimIdx;
+              arrivalStep.set(page, stepNum);
+              lastUsedStep.set(page, stepNum);
+            }
+          }
+
+          // Compute per-frame metadata & next victim for live display
+          const frameMeta = frames.map((p) => {
+            if (p === null) return null;
+            let nextUse = Infinity;
+            for (let k = i + 1; k < refs.length; k++) {
+              if (refs[k] === p) {
+                nextUse = k + 1;
+                break;
+              }
+            }
+            return {
+              page: p,
+              arrived: arrivalStep.get(p),
+              lastUsed: lastUsedStep.get(p),
+              nextUse
+            };
+          });
+
+          // Identify which resident page would be the next victim if a fault occurred next
+          let nextVictimPage = null;
+          if (!frames.includes(null)) {
+            if (algo === 'FIFO') {
+              nextVictimPage = fifoQueue[0];
+            } else if (algo === 'LRU') {
+              let minU = Infinity;
+              frameMeta.forEach((m) => { if (m && m.lastUsed < minU) { minU = m.lastUsed; nextVictimPage = m.page; } });
+            } else if (algo === 'MRU') {
+              let maxU = -1;
+              frameMeta.forEach((m) => { if (m && m.lastUsed > maxU) { maxU = m.lastUsed; nextVictimPage = m.page; } });
+            } else if (algo === 'OPT') {
+              let far = -1, minA = Infinity;
+              frameMeta.forEach((m) => {
+                if (m && (m.nextUse > far || (m.nextUse === far && m.arrived < minA))) {
+                  far = m.nextUse; minA = m.arrived; nextVictimPage = m.page;
+                }
+              });
+            }
+          }
+
+          // Disk pages (all unique pages in reference string not currently in RAM)
+          const diskPages = allUniquePages.filter((p) => !frames.includes(p));
+
+          // Build log line
+          const padStep = String(stepNum).padStart(2, '0');
+          const ramStr = '[' + frames.map((x) => (x === null ? '-' : x)).join(', ') + ']';
+          let logLine = '';
+          if (outcome === 'HIT') {
+            logLine = `[Step ${padStep}] Req: Page ${page} \u2192 HIT (Frame ${affectedFrame}) | RAM: ${ramStr}`;
+          } else if (outcome === 'LOAD') {
+            logLine = `[Step ${padStep}] Req: Page ${page} \u2192 MISS (Fault #${faults}) | Frame ${affectedFrame}: Loaded Page ${page} | RAM: ${ramStr}`;
+          } else {
+            logLine = `[Step ${padStep}] Req: Page ${page} \u2192 MISS (Fault #${faults}) | Frame ${affectedFrame}: Evicted Page ${evictedPage} (${victimReasonShort}) \u2192 Loaded Page ${page} | RAM: ${ramStr}`;
+          }
+
+          steps.push({
+            stepNum,
+            page,
+            frames: [...frames],
+            frameMeta,
+            fifoOrder: [...fifoQueue],
+            nextVictimPage,
+            outcome,
+            isHit: outcome === 'HIT',
+            affectedFrame,
+            evictedPage,
+            narration,
+            diskPages,
+            faultsSoFar: faults,
+            hitsSoFar: hits,
+            logLine
+          });
+        }
+
+        return {
+          algo,
+          frameCount,
+          totalRefs: refs.length,
+          totalFaults: faults,
+          totalHits: hits,
+          hitRate: refs.length ? (hits / refs.length) * 100 : 0,
+          faultRate: refs.length ? (faults / refs.length) * 100 : 0,
+          allUniquePages,
+          steps
+        };
+      }
+
+      // =======================================================================
+      // 5. INPUT PARSING & INITIALIZATION (Resets cleanly to Step 0)
+      // =======================================================================
+      function parseRefs(raw) {
+        return raw.split(/[\s,;|]+/).map((s) => s.trim()).filter(Boolean);
+      }
+
+      function validateAndLoad(resetToStepZero = true) {
+        stopPlay();
+        const tokens = parseRefs(el.refInput.value);
+
+        if (tokens.length === 0) {
+          el.refInput.classList.add('invalid');
+          el.inputError.textContent = 'Please enter at least one page ID (e.g., 7, 0, 1, 2, 0, 3).';
+          el.inputError.classList.add('visible');
+          el.parsedCount.textContent = '0 pages';
+          return false;
+        }
+        if (tokens.length > 60) {
+          el.refInput.classList.add('invalid');
+          el.inputError.textContent = 'Maximum 60 page references supported for step-by-step visualization.';
+          el.inputError.classList.add('visible');
+          return false;
+        }
+
+        el.refInput.classList.remove('invalid');
+        el.inputError.classList.remove('visible');
+        el.parsedCount.textContent = `${tokens.length} page${tokens.length === 1 ? '' : 's'}`;
+
+        state.refs = tokens;
+        state.sim = runSimulation(state.algo, state.refs, state.frameCount);
+        if (resetToStepZero) {
+          state.currentStep = 0;
+          state.lastRenderedStep = 0;
+        } else {
+          state.currentStep = Math.min(state.currentStep, state.refs.length);
+        }
+
+        el.frameVal.textContent = state.frameCount;
+        el.decFrameBtn.disabled = state.frameCount <= 1;
+        el.incFrameBtn.disabled = state.frameCount >= 7;
+        el.algoBtns.forEach((b) => b.classList.toggle('active', b.dataset.algo === state.algo));
+
+        renderAll();
+        return true;
+      }
+
+      // =======================================================================
+      // 6. RENDERING — STEP-BY-STEP VISUALIZER & PROGRESSIVE OUTPUT
+      // =======================================================================
+      function renderAll() {
+        if (!state.sim) return;
+        renderControls();
+        renderTape();
+        renderArchitecture();
+        renderMetrics();
+        renderProgressiveTable();
+        renderExecutionLog();
+        if (state.outputTab === 'compare') {
+          renderComparePanel();
+        }
+        state.lastRenderedStep = state.currentStep;
+      }
+
+      function renderControls() {
+        const total = state.sim.totalRefs;
+        const cur = state.currentStep;
+        el.progressPill.textContent = `Step ${cur} of ${total}`;
+        el.prevBtn.disabled = cur <= 0;
+        el.resetBtn.disabled = cur <= 0;
+        el.nextBtn.disabled = cur >= total;
+        el.finishBtn.disabled = cur >= total;
+      }
+
+      function renderTape() {
+        const sim = state.sim;
+        const cur = state.currentStep;
+        el.tapeStatus.textContent = cur === 0
+          ? 'Ready at Step 0 (not started)'
+          : `Active: Step ${cur} (Page ${sim.steps[cur - 1].page})`;
+
+        el.tapeTrack.innerHTML = sim.steps.map((st) => {
+          const isDone = st.stepNum < cur;
+          const isActive = st.stepNum === cur;
+          const isUpcoming = st.stepNum > cur;
+          const cls = ['tape-chip', isDone ? 'done' : '', isActive ? 'active' : '', isUpcoming ? 'upcoming' : ''].join(' ');
+          const dot = (isDone || isActive)
+            ? `<span class="tape-dot ${st.isHit ? 'hit' : 'miss'}"></span>`
+            : '';
+          return `
+            <div class="${cls}" data-step="${st.stepNum}" title="Step ${st.stepNum}: Page ${st.page}">
+              ${dot}
+              <span class="step-num">#${st.stepNum}</span>
+              <span>${st.page}</span>
+            </div>
+          `;
+        }).join('');
+
+        el.tapeTrack.querySelectorAll('.tape-chip.done, .tape-chip.active').forEach((chip) => {
+          chip.addEventListener('click', () => {
+            stopPlay();
+            setStep(parseInt(chip.dataset.step, 10));
+          });
+        });
+
+        const activeChip = el.tapeTrack.querySelector('.tape-chip.active');
+        if (activeChip) {
+          activeChip.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        }
+      }
+
+      function renderArchitecture() {
+        const sim = state.sim;
+        const cur = state.currentStep;
+        el.algoBadge.textContent = ALGOS[state.algo].name;
+
+        // STEP 0 (Initial Empty State)
+        if (cur === 0) {
+          el.cpuStepTag.textContent = 'STEP 0';
+          el.cpuPageId.textContent = '\u2014';
+          el.cpuBadge.className = 'status-badge waiting';
+          el.cpuBadge.textContent = 'WAITING';
+          el.cpuNarration.innerHTML = 'Input loaded and memory frames are empty. Click <strong>Next Step &rarr;</strong> or press <strong>Space</strong> to begin.';
+
+          el.ramUsageTag.textContent = `0 / ${sim.frameCount} used`;
+          el.ramFramesList.innerHTML = Array.from({ length: sim.frameCount }, (_, f) => `
+            <div class="frame-card">
+              <div class="frame-top">
+                <span class="frame-id">Frame ${f}</span>
+                <span class="frame-page-val empty">Empty</span>
+              </div>
+              <div class="frame-meta"><span>Waiting for page load</span></div>
+            </div>
+          `).join('');
+
+          el.decisionTitle.textContent = `${ALGOS[state.algo].name} Decision State`;
+          el.decisionList.innerHTML = `<div class="decision-item" style="color:var(--ink-secondary);">No pages loaded in RAM yet.</div>`;
+
+          el.diskChips.innerHTML = sim.allUniquePages.map((p) => `<span class="disk-chip">Page ${p}</span>`).join('');
+          return;
+        }
+
+        // ACTIVE STEP (1..N)
+        const st = sim.steps[cur - 1];
+        el.cpuStepTag.textContent = `STEP ${st.stepNum}`;
+        el.cpuPageId.textContent = `Page ${st.page}`;
+        el.cpuNarration.textContent = st.narration;
+
+        if (st.outcome === 'HIT') {
+          el.cpuBadge.className = 'status-badge hit';
+          el.cpuBadge.textContent = 'PAGE HIT';
+        } else if (st.outcome === 'LOAD') {
+          el.cpuBadge.className = 'status-badge load';
+          el.cpuBadge.textContent = 'PAGE FAULT \u2014 LOAD';
+        } else {
+          el.cpuBadge.className = 'status-badge replace';
+          el.cpuBadge.textContent = 'PAGE FAULT \u2014 REPLACE';
+        }
+
+        // RAM Frames
+        const usedCount = st.frames.filter((x) => x !== null).length;
+        el.ramUsageTag.textContent = `${usedCount} / ${sim.frameCount} used`;
+
+        el.ramFramesList.innerHTML = st.frames.map((p, f) => {
+          const isAffected = st.affectedFrame === f;
+          const meta = st.frameMeta[f];
+          const isNextVictim = p !== null && p === st.nextVictimPage;
+
+          const cardCls = ['frame-card'];
+          if (isAffected && st.outcome === 'HIT') cardCls.push('is-hit');
+          if (isAffected && st.outcome === 'LOAD') cardCls.push('is-loaded');
+          if (isAffected && st.outcome === 'REPLACE') cardCls.push('is-replaced');
+
+          let actionTag = '';
+          if (isAffected && st.outcome === 'HIT') actionTag = '<span class="mini-tag hit">HIT</span>';
+          else if (isAffected && st.outcome === 'LOAD') actionTag = '<span class="mini-tag loaded">LOADED</span>';
+          else if (isAffected && st.outcome === 'REPLACE') actionTag = '<span class="mini-tag loaded">REPLACED</span>';
+
+          let victimTag = '';
+          if (isNextVictim) {
+            const labelMap = {
+              FIFO: 'OLDEST / NEXT VICTIM',
+              LRU: 'LEAST RECENT',
+              MRU: 'MOST RECENT',
+              OPT: 'FARTHEST'
+            };
+            victimTag = `<span class="mini-tag victim">${labelMap[state.algo]}</span>`;
+          }
+
+          let metaLine = 'Empty slot';
+          if (meta) {
+            if (state.algo === 'FIFO') metaLine = `Arrived #${meta.arrived}`;
+            else if (state.algo === 'LRU' || state.algo === 'MRU') metaLine = `Last used @ step ${meta.lastUsed}`;
+            else if (state.algo === 'OPT') metaLine = meta.nextUse === Infinity ? 'Next use: Never (\u221E)' : `Next use: step ${meta.nextUse}`;
+          }
+
+          const swapHtml = (isAffected && st.outcome === 'REPLACE')
+            ? `<div class="swap-indicator"><span>Evicted Page ${st.evictedPage} &rarr; Disk</span><span>Loaded Page ${st.page} &larr; Disk</span></div>`
+            : '';
+
+          return `
+            <div class="${cardCls.join(' ')}">
+              <div class="frame-top">
+                <span class="frame-id">Frame ${f}</span>
+                <div class="frame-tags">${actionTag}${victimTag}</div>
+              </div>
+              <div style="display:flex; align-items:baseline; justify-content:space-between; gap:8px;">
+                <span class="frame-page-val ${p === null ? 'empty' : ''}">${p !== null ? 'Page ' + p : 'Empty'}</span>
+                <span class="frame-meta">${metaLine}</span>
+              </div>
+              ${swapHtml}
+            </div>
+          `;
+        }).join('');
+
+        // Right Column: Algorithm Decision State
+        if (state.algo === 'FIFO') {
+          el.decisionTitle.textContent = 'FIFO Queue (Oldest \u2192 Newest)';
+          el.decisionList.innerHTML = st.fifoOrder.map((p, idx) => {
+            const m = st.frameMeta.find((x) => x && x.page === p);
+            const isVic = p === st.nextVictimPage;
+            return `
+              <div class="decision-item ${isVic ? 'next-victim' : ''}">
+                <span>${idx + 1}. <strong>Page ${p}</strong> ${isVic ? '(Next Victim)' : ''}</span>
+                <span style="color:var(--ink-secondary);">in #${m ? m.arrived : '?'}</span>
+              </div>
+            `;
+          }).join('');
+        } else if (state.algo === 'LRU' || state.algo === 'MRU') {
+          const isLRU = state.algo === 'LRU';
+          el.decisionTitle.textContent = isLRU ? 'LRU Stack (Least \u2192 Most Recent)' : 'MRU Stack (Most \u2192 Least Recent)';
+          const items = st.frameMeta.filter(Boolean).sort((a, b) => isLRU ? a.lastUsed - b.lastUsed : b.lastUsed - a.lastUsed);
+          el.decisionList.innerHTML = items.map((m) => {
+            const isVic = m.page === st.nextVictimPage;
+            return `
+              <div class="decision-item ${isVic ? 'next-victim' : ''}">
+                <span><strong>Page ${m.page}</strong> ${isVic ? '(Next Victim)' : ''}</span>
+                <span style="color:var(--ink-secondary);">step ${m.lastUsed}</span>
+              </div>
+            `;
+          }).join('');
+        } else {
+          el.decisionTitle.textContent = 'Optimal Future Lookahead';
+          const items = st.frameMeta.filter(Boolean).sort((a, b) => b.nextUse - a.nextUse);
+          el.decisionList.innerHTML = items.map((m) => {
+            const isVic = m.page === st.nextVictimPage;
+            const distText = m.nextUse === Infinity ? 'Never (\u221E)' : `step ${m.nextUse}`;
+            return `
+              <div class="decision-item ${isVic ? 'next-victim' : ''}">
+                <span><strong>Page ${m.page}</strong> ${isVic ? '(Next Victim)' : ''}</span>
+                <span style="color:var(--ink-secondary);">${distText}</span>
+              </div>
+            `;
+          }).join('');
+        }
+
+        // Disk / Backing Store
+        const diskHtml = st.diskPages.map((p) => {
+          const justEvicted = st.evictedPage === p;
+          return `<span class="disk-chip ${justEvicted ? 'just-evicted' : ''}">Page ${p}${justEvicted ? ' \u2190 evicted' : ''}</span>`;
+        });
+        if (st.outcome !== 'HIT') {
+          diskHtml.unshift(`<span class="disk-chip just-fetched">Page ${st.page} \u2192 RAM</span>`);
+        }
+        el.diskChips.innerHTML = diskHtml.length
+          ? diskHtml.join('')
+          : '<span style="font-size:12px; color:var(--ink-muted);">All referenced pages are in RAM.</span>';
+      }
+
+      function renderMetrics() {
+        const sim = state.sim;
+        const cur = state.currentStep;
+        if (cur === 0) {
+          el.mProcessed.textContent = `0 / ${sim.totalRefs}`;
+          el.mFaults.textContent = '0';
+          el.mHits.textContent = '0';
+          el.mFaultRate.textContent = '0.0%';
+          el.mHitRate.textContent = '0.0%';
+          return;
+        }
+        const st = sim.steps[cur - 1];
+        const fRate = ((st.faultsSoFar / cur) * 100).toFixed(1);
+        const hRate = ((st.hitsSoFar / cur) * 100).toFixed(1);
+        el.mProcessed.textContent = `${cur} / ${sim.totalRefs}`;
+        el.mFaults.textContent = st.faultsSoFar;
+        el.mHits.textContent = st.hitsSoFar;
+        el.mFaultRate.textContent = `${fRate}%`;
+        el.mHitRate.textContent = `${hRate}%`;
+      }
+
+      function renderProgressiveTable() {
+        const sim = state.sim;
+        const cur = state.currentStep;
+
+        if (cur === 0) {
+          el.tableEmptyState.classList.remove('hidden');
+          el.tableScrollWrap.classList.add('hidden');
+          el.outputTable.innerHTML = '';
+          return;
+        }
+
+        el.tableEmptyState.classList.add('hidden');
+        el.tableScrollWrap.classList.remove('hidden');
+
+        const animateNew = cur > state.lastRenderedStep;
+        const revealed = sim.steps.slice(0, cur);
+
+        let html = '<thead>';
+        // Row: Step #
+        html += '<tr><th class="row-hdr">Step #</th>';
+        revealed.forEach((st) => {
+          const isNew = animateNew && st.stepNum === cur;
+          html += `<th class="out-col out-step-idx ${isNew ? 'is-new' : ''}" data-step="${st.stepNum}">${st.stepNum}</th>`;
+        });
+        html += '</tr>';
+
+        // Row: Page Ref
+        html += '<tr><th class="row-hdr">Page Ref</th>';
+        revealed.forEach((st) => {
+          const isNew = animateNew && st.stepNum === cur;
+          const isCur = st.stepNum === cur;
+          html += `<th class="out-col out-ref ${isCur ? 'current' : ''} ${isNew ? 'is-new' : ''}" data-step="${st.stepNum}">${st.page}</th>`;
+        });
+        html += '</tr></thead><tbody>';
+
+        // Rows: Frame 0 .. Frame N-1
+        for (let f = 0; f < sim.frameCount; f++) {
+          const isLast = f === sim.frameCount - 1;
+          html += `<tr><td class="row-hdr">Frame ${f}</td>`;
+          revealed.forEach((st) => {
+            const val = st.frames[f];
+            const isCur = st.stepNum === cur;
+            const isNew = animateNew && st.stepNum === cur;
+            const isAff = st.affectedFrame === f;
+            const cls = ['out-col', 'out-slot'];
+            if (isLast) cls.push('last');
+            if (isCur) cls.push('current');
+            if (isNew) cls.push('is-new');
+            if (isAff && st.isHit) cls.push('hit');
+            if (isAff && !st.isHit) cls.push('miss');
+            const title = (isAff && st.evictedPage !== null) ? `Evicted Page ${st.evictedPage}` : '';
+            html += `<td class="${cls.join(' ')}" data-step="${st.stepNum}" title="${title}">${val !== null ? val : '&ndash;'}</td>`;
+          });
+          html += '</tr>';
+        }
+
+        // Row: Result (Hit / Miss)
+        html += '<tr><td class="row-hdr">Result</td>';
+        revealed.forEach((st) => {
+          const isNew = animateNew && st.stepNum === cur;
+          const pill = st.isHit
+            ? '<span class="res-pill hit">Hit</span>'
+            : '<span class="res-pill miss">Miss</span>';
+          html += `<td class="out-col out-res ${isNew ? 'is-new' : ''}" data-step="${st.stepNum}">${pill}</td>`;
+        });
+        html += '</tr>';
+
+        // Row: Evicted Indicator
+        html += '<tr><td class="row-hdr"></td>';
+        revealed.forEach((st) => {
+          const txt = st.evictedPage !== null ? `&larr; evict ${st.evictedPage}` : '';
+          html += `<td class="out-col out-evict" data-step="${st.stepNum}">${txt}</td>`;
+        });
+        html += '</tr></tbody>';
+
+        el.outputTable.innerHTML = html;
+
+        // Click any revealed column to rewind/inspect
+        el.outputTable.querySelectorAll('.out-col').forEach((cell) => {
+          cell.addEventListener('click', () => {
+            stopPlay();
+            setStep(parseInt(cell.dataset.step, 10));
+          });
+        });
+
+        // Auto-scroll horizontally to newest column
+        el.tableScrollWrap.scrollLeft = el.tableScrollWrap.scrollWidth;
+      }
+
+      function renderExecutionLog() {
+        const sim = state.sim;
+        const cur = state.currentStep;
+
+        if (cur === 0) {
+          el.execLog.innerHTML = `
+            <div class="log-entry" style="color:var(--ink-secondary); cursor:default;">
+              [Step 00] System initialized (${ALGOS[state.algo].name}, ${sim.frameCount} frames). Ready for Step 1.
+            </div>
+          `;
+          return;
+        }
+
+        const revealed = sim.steps.slice(0, cur).reverse(); // latest at top
+        el.execLog.innerHTML = revealed.map((st, idx) => {
+          const formatted = st.logLine
+            .replace('HIT', '<span class="log-hit">HIT</span>')
+            .replace('MISS', '<span class="log-miss">MISS</span>');
+          return `<div class="log-entry ${idx === 0 ? 'latest' : ''}" data-step="${st.stepNum}">${formatted}</div>`;
+        }).join('');
+
+        el.execLog.querySelectorAll('.log-entry[data-step]').forEach((row) => {
+          row.addEventListener('click', () => {
+            stopPlay();
+            setStep(parseInt(row.dataset.step, 10));
+          });
+        });
+      }
+
+      // =======================================================================
+      // 7. COMPARE ALL 4 ALGORITHMS & BÉLÁDY'S ANOMALY DETECTION
+      // =======================================================================
+      function renderComparePanel() {
+        const results = {};
+        let minFaults = Infinity;
+        ALGO_KEYS.forEach((k) => {
+          results[k] = runSimulation(k, state.refs, state.frameCount);
+          if (results[k].totalFaults < minFaults) minFaults = results[k].totalFaults;
+        });
+
+        el.compareTableBody.innerHTML = ALGO_KEYS.map((k) => {
+          const r = results[k];
+          const isBest = r.totalFaults === minFaults;
+          return `
+            <tr class="${isBest ? 'best' : ''}">
+              <td style="font-weight:600;">
+                <span class="legend-swatch" style="display:inline-block; background:${ALGOS[k].color}; margin-right:8px; vertical-align:middle;"></span>
+                ${ALGOS[k].full}
+                ${isBest ? '<span class="best-tag">Best</span>' : ''}
+              </td>
+              <td class="mono" style="text-align:right; font-weight:600; color:var(--fault-ink);">${r.totalFaults}</td>
+              <td class="mono" style="text-align:right; font-weight:600; color:var(--hit-ink);">${r.totalHits}</td>
+              <td class="mono" style="text-align:right;">${r.hitRate.toFixed(1)}%</td>
+              <td class="mono" style="text-align:right;">${r.faultRate.toFixed(1)}%</td>
+            </tr>
+          `;
+        }).join('');
+
+        // Compute 1..7 frames for Bélády's Anomaly detection & SVG chart
+        const frameRange = [1, 2, 3, 4, 5, 6, 7];
+        const series = {};
+        const anomalies = [];
+
+        ALGO_KEYS.forEach((k) => {
+          series[k] = frameRange.map((f) => runSimulation(k, state.refs, f).totalFaults);
+          for (let i = 1; i < frameRange.length; i++) {
+            if (series[k][i] > series[k][i - 1]) {
+              anomalies.push({
+                algo: ALGOS[k].name,
+                fromF: frameRange[i - 1],
+                toF: frameRange[i],
+                fromVal: series[k][i - 1],
+                toVal: series[k][i]
+              });
+            }
+          }
+        });
+
+        if (anomalies.length > 0) {
+          el.beladyBanner.classList.remove('hidden');
+          const details = anomalies
+            .map((a) => `<strong>${a.algo}</strong> (${a.fromF} &rarr; ${a.toF} frames: ${a.fromVal} &rarr; ${a.toVal} faults)`)
+            .join(', ');
+          el.beladyBanner.innerHTML = `<strong>B&eacute;l&aacute;dy&rsquo;s Anomaly Detected:</strong> Increasing frame count increased page faults in ${details}.`;
+        } else {
+          el.beladyBanner.classList.add('hidden');
+        }
+
+        // Legend
+        el.compareChartLegend.innerHTML = ALGO_KEYS.map((k) => `
+          <span class="legend-item">
+            <span class="legend-swatch" style="background:${ALGOS[k].color};"></span>
+            ${ALGOS[k].name}
+          </span>
+        `).join('');
+
+        // Compact inline SVG Chart
+        const W = 720, H = 220, padL = 38, padR = 20, padT = 18, padB = 30;
+        const cW = W - padL - padR, cH = H - padT - padB;
+        const maxY = Math.max(2, ...ALGO_KEYS.flatMap((k) => series[k]));
+        const xOf = (idx) => padL + (idx / (frameRange.length - 1)) * cW;
+        const yOf = (val) => padT + cH - (val / maxY) * cH;
+
+        let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%; height:auto; display:block;">`;
+        for (let t = 0; t <= 4; t++) {
+          const v = Math.round((maxY * t) / 4);
+          const y = yOf(v);
+          svg += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#E4DFD5" stroke-dasharray="2 3" />`;
+          svg += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" fill="#6B655E" font-family="JetBrains Mono, monospace" font-size="10.5">${v}</text>`;
+        }
+        frameRange.forEach((f, idx) => {
+          const x = xOf(idx);
+          const isCur = f === state.frameCount;
+          svg += `<text x="${x}" y="${H - 8}" text-anchor="middle" fill="${isCur ? '#1C1917' : '#6B655E'}" font-weight="${isCur ? '700' : '400'}" font-family="JetBrains Mono, monospace" font-size="10.5">${f}f</text>`;
+        });
+        ALGO_KEYS.forEach((k) => {
+          const pts = series[k].map((v, idx) => `${xOf(idx)},${yOf(v)}`).join(' ');
+          svg += `<polyline fill="none" stroke="${ALGOS[k].color}" stroke-width="2.2" points="${pts}" />`;
+          series[k].forEach((v, idx) => {
+            svg += `<circle cx="${xOf(idx)}" cy="${yOf(v)}" r="3.5" fill="#FFFFFF" stroke="${ALGOS[k].color}" stroke-width="2"><title>${ALGOS[k].name} (${frameRange[idx]}f): ${v} faults</title></circle>`;
+          });
+        });
+        svg += '</svg>';
+        el.compareChartHost.innerHTML = svg;
+      }
+
+      // =======================================================================
+      // 8. STEP & PLAYBACK ENGINE
+      // =======================================================================
+      function setStep(step) {
+        if (!state.sim) return;
+        state.currentStep = Math.max(0, Math.min(state.sim.totalRefs, step));
+        renderAll();
+      }
+
+      function startPlay() {
+        if (!state.sim || state.sim.totalRefs === 0) return;
+        if (state.currentStep >= state.sim.totalRefs) {
+          state.currentStep = 0;
+          state.lastRenderedStep = 0;
+          renderAll();
+        }
+        state.isPlaying = true;
+        el.playBtn.innerHTML = '&#10074;&#10074; Pause';
+        tick();
+      }
+
+      function tick() {
+        if (!state.isPlaying) return;
+        state.timer = setTimeout(() => {
+          if (state.currentStep < state.sim.totalRefs) {
+            setStep(state.currentStep + 1);
+            tick();
+          } else {
+            stopPlay();
+          }
+        }, state.speedMs);
+      }
+
+      function stopPlay() {
+        state.isPlaying = false;
+        if (state.timer) {
+          clearTimeout(state.timer);
+          state.timer = null;
+        }
+        el.playBtn.innerHTML = '&#9654; Play';
+      }
+
+      // =======================================================================
+      // 9. EXPORT CSV / COPY OUTPUT (No alert(), uses execCommand('copy'))
+      // =======================================================================
+      function exportCsv() {
+        if (!state.sim) return;
+        const sim = state.sim;
+        const cur = state.currentStep;
+        const rows = [];
+        rows.push(`Algorithm,${ALGOS[state.algo].full}`);
+        rows.push(`Frames,${sim.frameCount}`);
+        rows.push(`Processed Steps,${cur} / ${sim.totalRefs}`);
+        if (cur > 0) {
+          const last = sim.steps[cur - 1];
+          rows.push(`Page Faults,${last.faultsSoFar}`);
+          rows.push(`Page Hits,${last.hitsSoFar}`);
+          rows.push(`Hit Ratio,${((last.hitsSoFar / cur) * 100).toFixed(1)}%`);
+        }
+        rows.push('');
+        const header = ['Step', 'Page Ref', ...Array.from({ length: sim.frameCount }, (_, i) => `Frame ${i}`), 'Result', 'Evicted'];
+        rows.push(header.join(','));
+        sim.steps.slice(0, cur).forEach((st) => {
+          const line = [
+            st.stepNum,
+            st.page,
+            ...st.frames.map((x) => (x === null ? '-' : x)),
+            st.isHit ? 'Hit' : 'Miss',
+            st.evictedPage !== null ? st.evictedPage : ''
+          ];
+          rows.push(line.join(','));
+        });
+
+        const csvText = rows.join('\n');
+        const ta = document.createElement('textarea');
+        ta.value = csvText;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          const orig = el.exportCsvBtn.textContent;
+          el.exportCsvBtn.textContent = 'Copied CSV!';
+          setTimeout(() => { el.exportCsvBtn.textContent = orig; }, 1600);
+        } catch (e) {
+          // ignore
+        }
+        document.body.removeChild(ta);
+      }
+
+      // =======================================================================
+      // 10. EVENT LISTENERS
+      // =======================================================================
+      el.initBtn.addEventListener('click', () => validateAndLoad(true));
+      el.refInput.addEventListener('input', () => {
+        const count = parseRefs(el.refInput.value).length;
+        el.parsedCount.textContent = `${count} page${count === 1 ? '' : 's'}`;
+      });
+      el.refInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') validateAndLoad(true);
+      });
+
+      el.decFrameBtn.addEventListener('click', () => {
+        if (state.frameCount > 1) {
+          state.frameCount--;
+          validateAndLoad(true);
+        }
+      });
+
+      el.incFrameBtn.addEventListener('click', () => {
+        if (state.frameCount < 7) {
+          state.frameCount++;
+          validateAndLoad(true);
+        }
+      });
+
+      el.algoBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.algo = btn.dataset.algo;
+          validateAndLoad(true);
+        });
+      });
+
+      el.presetBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const p = PRESETS[btn.dataset.preset];
+          if (!p) return;
+          el.refInput.value = p.str;
+          state.frameCount = p.frames;
+          state.algo = p.algo;
+          validateAndLoad(true);
+        });
+      });
+
+      el.randomBtn.addEventListener('click', () => {
+        const arr = Array.from({ length: 12 }, () => Math.floor(Math.random() * 7));
+        el.refInput.value = arr.join(', ');
+        validateAndLoad(true);
+      });
+
+      // Live Push Mode: append new page dynamically and step forward
+      function pushNewPage() {
+        const val = el.pushPageInput.value.trim();
+        if (!val) return;
+        stopPlay();
+        const currentTokens = parseRefs(el.refInput.value);
+        if (currentTokens.length >= 60) return;
+        currentTokens.push(val);
+        el.refInput.value = currentTokens.join(', ');
+        el.pushPageInput.value = '';
+        state.refs = currentTokens;
+        state.sim = runSimulation(state.algo, state.refs, state.frameCount);
+        el.parsedCount.textContent = `${currentTokens.length} pages`;
+        setStep(state.currentStep + 1);
+      }
+
+      el.pushPageBtn.addEventListener('click', pushNewPage);
+      el.pushPageInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') pushNewPage();
+      });
+
+      // Step Controls
+      el.resetBtn.addEventListener('click', () => { stopPlay(); setStep(0); });
+      el.prevBtn.addEventListener('click', () => { stopPlay(); setStep(state.currentStep - 1); });
+      el.nextBtn.addEventListener('click', () => { stopPlay(); setStep(state.currentStep + 1); });
+      el.finishBtn.addEventListener('click', () => { stopPlay(); setStep(state.sim.totalRefs); });
+      el.playBtn.addEventListener('click', () => {
+        if (state.isPlaying) stopPlay();
+        else startPlay();
+      });
+
+      el.speedBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          el.speedBtns.forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          state.speedMs = parseInt(btn.dataset.speed, 10);
+        });
+      });
+
+      // Output Tabs
+      el.tabStepOut.addEventListener('click', () => {
+        state.outputTab = 'step';
+        el.tabStepOut.classList.add('active');
+        el.tabCompareOut.classList.remove('active');
+        el.stepOutPanel.classList.remove('hidden');
+        el.compareOutPanel.classList.add('hidden');
+      });
+
+      el.tabCompareOut.addEventListener('click', () => {
+        state.outputTab = 'compare';
+        el.tabCompareOut.classList.add('active');
+        el.tabStepOut.classList.remove('active');
+        el.compareOutPanel.classList.remove('hidden');
+        el.stepOutPanel.classList.add('hidden');
+        renderComparePanel();
+      });
+
+      el.exportCsvBtn.addEventListener('click', exportCsv);
+
+      // Keyboard Shortcuts
+      document.addEventListener('keydown', (e) => {
+        if (document.activeElement === el.refInput || document.activeElement === el.pushPageInput) return;
+        if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          stopPlay();
+          setStep(state.currentStep + 1);
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          stopPlay();
+          setStep(state.currentStep - 1);
+        } else if (e.code === 'Space') {
+          e.preventDefault();
+          if (state.isPlaying) stopPlay();
+          else startPlay();
+        } else if (e.key === 'r' || e.key === 'R') {
+          e.preventDefault();
+          stopPlay();
+          setStep(0);
+        }
+      });
+
+      // Boot at Step 0 (empty progressive output ready to step through)
+      validateAndLoad(true);
+    })();
+  </script>
+</body>
+</html>
