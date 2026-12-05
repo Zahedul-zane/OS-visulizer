@@ -81,7 +81,7 @@
        PAGE SHELL & HEADER
        ========================================================================= */
     .shell {
-      max-width: 1180px;
+      max-width: 1800px;
       margin: 0 auto;
       padding: 28px 20px 64px;
       display: flex;
@@ -587,7 +587,7 @@
     }
 
     .visualizer-workspace {
-      --left-panel-size: 40%;
+      --left-panel-size: 48%;
       display: grid;
       grid-template-columns: minmax(320px, var(--left-panel-size)) 12px minmax(0, 1fr);
       align-items: stretch;
@@ -631,7 +631,7 @@
       border-radius: 6px;
     }
 
-    @media (max-width: 1099px) {
+    @media (max-width: 1149px) {
       .visualizer-workspace { grid-template-columns: minmax(0, 1fr); gap: 18px; }
       .workspace-divider { display: none; }
     }
@@ -1411,10 +1411,10 @@
         tabindex="0"
         aria-label="Resize output and visualizer panels"
         aria-orientation="vertical"
-        aria-valuemin="28"
-        aria-valuemax="46"
-        aria-valuenow="40"
-        aria-valuetext="Output panel 40%"
+        aria-valuemin="32"
+        aria-valuemax="50"
+        aria-valuenow="48"
+        aria-valuetext="Output panel 48%"
       ></div>
 
       <section class="workspace-panel visualizer-sidebar" aria-label="Memory and algorithm visualizer">
@@ -2371,8 +2371,8 @@
       // 10. EVENT LISTENERS
       // =======================================================================
       function initializeWorkspaceResizer() {
-        const minSize = 28;
-        const maxSize = 46;
+        const minSize = 32;
+        const maxSize = 50;
         const divider = el.workspaceDivider;
         const workspace = el.visualizerWorkspace;
         let activePointerId = null;
@@ -2391,7 +2391,7 @@
         }
 
         divider.addEventListener('pointerdown', (event) => {
-          if (window.matchMedia('(max-width: 1099px)').matches) return;
+          if (window.matchMedia('(max-width: 1149px)').matches) return;
           activePointerId = event.pointerId;
           divider.setPointerCapture(activePointerId);
           divider.classList.add('is-dragging');
