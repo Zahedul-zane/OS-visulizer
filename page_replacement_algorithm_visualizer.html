@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Page Replacement — Step-by-Step Virtual Memory Visualizer</title>
+  <title>Page Replacement Study Guide &amp; Step-by-Step Visualizer</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -1200,6 +1200,240 @@
       height: 3px;
       border-radius: 2px;
     }
+
+    /* Study guide */
+    .study-guide { gap: 16px; }
+
+    .study-heading {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .study-title {
+      max-width: 760px;
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: clamp(26px, 3vw, 38px);
+      font-weight: 500;
+      line-height: 1.12;
+      letter-spacing: -0.025em;
+    }
+
+    .study-intro {
+      max-width: 740px;
+      margin: 8px 0 0;
+      color: var(--ink-secondary);
+      font-size: 14px;
+    }
+
+    .study-overview-grid,
+    .study-detail-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .study-card { padding: 20px; }
+
+    .study-card h3 {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: 22px;
+      font-weight: 500;
+      line-height: 1.25;
+    }
+
+    .study-card p {
+      margin: 10px 0 0;
+      color: var(--ink-secondary);
+    }
+
+    .study-card-label {
+      display: block;
+      margin-bottom: 8px;
+      color: var(--ink-muted);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .study-term-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .study-term {
+      min-width: 0;
+      padding: 11px;
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      background: var(--bg-canvas);
+    }
+
+    .study-term strong {
+      display: block;
+      font-size: 12px;
+    }
+
+    .study-term span {
+      display: block;
+      margin-top: 4px;
+      color: var(--ink-secondary);
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+
+    .study-algo-card {
+      border-top: 3px solid var(--active-ink);
+    }
+
+    .study-algo-card[data-algo="FIFO"] { border-top-color: var(--col-fifo); }
+    .study-algo-card[data-algo="LRU"] { border-top-color: var(--col-lru); }
+    .study-algo-card[data-algo="MRU"] { border-top-color: var(--col-mru); }
+    .study-algo-card[data-algo="OPT"] { border-top-color: var(--col-opt); }
+
+    .study-decision {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background: var(--bg-canvas);
+      color: var(--ink-primary);
+      font-size: 13px;
+    }
+
+    .study-decision strong { display: block; margin-bottom: 4px; }
+
+    .study-callout {
+      margin-top: 12px;
+      padding-left: 12px;
+      border-left: 2px solid var(--border-strong);
+      color: var(--ink-secondary);
+      font-size: 12px;
+    }
+
+    .study-steps {
+      display: grid;
+      gap: 10px;
+      margin: 16px 0 0;
+      padding: 0;
+      list-style: none;
+      counter-reset: study-step;
+    }
+
+    .study-steps li {
+      position: relative;
+      min-height: 34px;
+      padding-left: 40px;
+      color: var(--ink-secondary);
+      counter-increment: study-step;
+    }
+
+    .study-steps li::before {
+      position: absolute;
+      top: 0;
+      left: 0;
+      display: grid;
+      width: 27px;
+      height: 27px;
+      place-items: center;
+      border: 1px solid var(--border-hairline);
+      border-radius: 50%;
+      background: var(--bg-canvas);
+      color: var(--ink-primary);
+      content: counter(study-step, decimal-leading-zero);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+    }
+
+    .study-steps strong { color: var(--ink-primary); }
+
+    .study-formula {
+      display: inline-block;
+      margin-top: 12px;
+      padding: 8px 10px;
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-sm);
+      background: var(--bg-canvas);
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+
+    .study-checklist {
+      display: grid;
+      gap: 10px;
+      margin: 16px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .study-checklist li {
+      position: relative;
+      padding-left: 20px;
+      color: var(--ink-secondary);
+    }
+
+    .study-checklist li::before {
+      position: absolute;
+      left: 0;
+      color: var(--hit-ink);
+      content: "✓";
+      font-weight: 700;
+    }
+
+    .study-table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-lg);
+      background: var(--bg-card);
+    }
+
+    .study-table {
+      width: 100%;
+      min-width: 650px;
+      border-collapse: collapse;
+    }
+
+    .study-table th,
+    .study-table td {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border-hairline);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .study-table th {
+      background: var(--bg-subtle);
+      color: var(--ink-secondary);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .study-table td { font-size: 12px; }
+    .study-table tr:last-child td { border-bottom: 0; }
+    .study-table td:first-child { font-weight: 700; white-space: nowrap; }
+
+    .study-footnote {
+      margin: 0;
+      color: var(--ink-muted);
+      font-size: 11px;
+    }
+
+    @media (max-width: 720px) {
+      .study-heading { align-items: flex-start; flex-direction: column; }
+      .study-overview-grid,
+      .study-detail-grid { grid-template-columns: 1fr; }
+      .study-card { padding: 16px; }
+      .study-term-grid { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
@@ -1208,18 +1442,108 @@
     <!-- HEADER -->
     <header class="site-header">
       <div>
-        <h1 class="site-title">Page Replacement Visualizer</h1>
-        <p class="site-sub">Interactive Virtual Memory Simulator &mdash; FIFO, LRU, MRU &amp; Optimal</p>
+        <h1 class="site-title">Page Replacement Study Guide</h1>
+        <p class="site-sub">Learn the rules, then watch FIFO, LRU, MRU &amp; Optimal work step by step.</p>
       </div>
       <div class="pipeline-pill">
-        <span>01 Input</span> &rarr; <span>02 Live Step Engine</span> &rarr; <span>03 Progressive Output</span>
+        <span>01 Study</span> &rarr; <span>02 Simulate</span> &rarr; <span>03 Review</span>
       </div>
     </header>
+
+    <section class="section-block study-guide" aria-labelledby="studyTitle">
+      <div class="study-heading">
+        <div>
+          <span class="section-label">STUDY GUIDE / VIRTUAL MEMORY</span>
+          <h2 id="studyTitle" class="study-title">Page replacement, made easier to reason through.</h2>
+          <p class="study-intro">Learn what happens on a page hit or fault, compare the replacement rules, then step through the same decisions in the simulator below.</p>
+        </div>
+        <a class="pill-btn" href="#simulatorInput">Go to simulator &darr;</a>
+      </div>
+
+      <div class="study-overview-grid">
+        <article class="card study-card">
+          <span class="study-card-label">The core idea</span>
+          <h3>Pages compete for limited RAM frames.</h3>
+          <p>A process requests pages in a reference string. RAM can hold only as many pages as there are frames. The operating system checks memory on every request and uses a replacement rule only when a missing page arrives while every frame is full.</p>
+          <div class="study-term-grid">
+            <div class="study-term">
+              <strong>Page hit</strong>
+              <span>The requested page is already in RAM. No replacement is needed.</span>
+            </div>
+            <div class="study-term">
+              <strong>Page fault</strong>
+              <span>The page is absent, so it must be brought in from backing storage.</span>
+            </div>
+            <div class="study-term">
+              <strong>Replacement</strong>
+              <span>If RAM is full, choose a resident page to evict before loading the new one.</span>
+            </div>
+          </div>
+        </article>
+
+        <article id="studyAlgoCard" class="card study-card study-algo-card" data-algo="OPT" aria-live="polite">
+          <span class="study-card-label">Selected rule / follows the simulator</span>
+          <h3 id="studyAlgoTitle">Optimal (OPT)</h3>
+          <p id="studyAlgoRule">On a fault with full frames, replace the page whose next request is farthest in the future.</p>
+          <div class="study-decision">
+            <strong id="studyAlgoDecision">How to choose</strong>
+            <span id="studyAlgoChoice">Look ahead in the remaining reference string; evict the page used latest, or never used again.</span>
+          </div>
+          <p id="studyAlgoNote" class="study-callout">OPT needs future knowledge, so it is a theoretical benchmark rather than a practical online rule.</p>
+        </article>
+      </div>
+
+      <div class="study-detail-grid">
+        <article class="card study-card">
+          <span class="study-card-label">Solve any trace / repeat this loop</span>
+          <h3>Work one reference at a time.</h3>
+          <ol class="study-steps">
+            <li><strong>Read the next page</strong> in the reference string.</li>
+            <li><strong>Check all frames.</strong> If the page is present, record a hit. For LRU or MRU, update its last-used time.</li>
+            <li><strong>If it is absent,</strong> record a fault. Use an empty frame if one exists.</li>
+            <li><strong>If all frames are full,</strong> apply the selected rule, mark the victim, and load the requested page into that frame.</li>
+            <li><strong>Move to the next reference</strong> and keep cumulative hit and fault counts.</li>
+          </ol>
+          <span class="study-formula">Fault rate = faults &divide; references processed &times; 100%</span>
+        </article>
+
+        <article class="card study-card">
+          <span class="study-card-label">Exam checklist</span>
+          <h3>Keep the bookkeeping consistent.</h3>
+          <ul class="study-checklist">
+            <li>Write the frame count and algorithm above your trace.</li>
+            <li>Mark hits separately; a hit never loads or evicts a page.</li>
+            <li>For FIFO, a hit does <em>not</em> change arrival order.</li>
+            <li>For LRU and MRU, hits update recency; compare last-use steps.</li>
+            <li>For OPT, inspect only references after the current request.</li>
+            <li>Check that hits + faults equals the number of processed references.</li>
+          </ul>
+        </article>
+      </div>
+
+      <div class="section-kicker">
+        <span class="section-label">QUICK COMPARISON / REPLACEMENT RULES</span>
+      </div>
+      <div class="study-table-wrap">
+        <table class="study-table">
+          <thead>
+            <tr><th>Algorithm</th><th>Victim when memory is full</th><th>What to track</th><th>Key point</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>FIFO</td><td>The page that entered RAM earliest.</td><td>Arrival order; hits do not move a page.</td><td>Simple; can exhibit Belady&rsquo;s anomaly.</td></tr>
+            <tr><td>LRU</td><td>The page not used for the longest time in the past.</td><td>Most recent reference to each resident page.</td><td>Uses past behavior; hits refresh recency.</td></tr>
+            <tr><td>MRU</td><td>The page used most recently.</td><td>Most recent reference to each resident page.</td><td>An instructive contrast to LRU; workload-dependent.</td></tr>
+            <tr><td>Optimal</td><td>The page whose next use is farthest away, or never occurs again.</td><td>The remaining future reference string.</td><td>Minimum possible faults for this known string; not implementable online.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="study-footnote">The syllabus&rsquo;s FCFS wording refers here to the first-arrival idea: FIFO is the page-replacement rule shown in this visualizer. FCFS is also used separately for CPU and disk scheduling.</p>
+    </section>
 
     <!-- =======================================================================
          01 / INPUT SYSTEM
          ======================================================================= -->
-    <section class="section-block" aria-label="Input System">
+    <section id="simulatorInput" class="section-block" aria-label="Input System">
       <div class="section-kicker">
         <span class="section-label">01 / INPUT</span>
       </div>
@@ -1477,6 +1801,32 @@
         OPT:  { name: 'Optimal', full: 'Optimal (OPT)',    color: '#15803D' }
       };
       const ALGO_KEYS = ['FIFO', 'LRU', 'MRU', 'OPT'];
+      const STUDY_NOTES = {
+        FIFO: {
+          title: 'FIFO — First In, First Out',
+          rule: 'On a fault with full frames, replace the page that entered RAM earliest.',
+          choice: 'Choose the resident page with the oldest arrival step. A hit does not change its place in the queue.',
+          note: 'Easy to track, but adding more frames can sometimes increase faults (Belady’s anomaly).'
+        },
+        LRU: {
+          title: 'LRU — Least Recently Used',
+          rule: 'On a fault with full frames, replace the page that has gone unused for the longest time.',
+          choice: 'Choose the resident page with the smallest last-used step. Every hit refreshes that page’s timestamp.',
+          note: 'Uses only past references; it relies on recently used pages being likely to be used again.'
+        },
+        MRU: {
+          title: 'MRU — Most Recently Used',
+          rule: 'On a fault with full frames, replace the page that was used most recently.',
+          choice: 'Choose the resident page with the largest last-used step. Every hit refreshes that page’s timestamp.',
+          note: 'This is the opposite recency choice from LRU; its usefulness depends on the access pattern.'
+        },
+        OPT: {
+          title: 'Optimal (OPT)',
+          rule: 'On a fault with full frames, replace the page whose next request is farthest in the future.',
+          choice: 'Look ahead in the remaining reference string; evict the page used latest, or never used again.',
+          note: 'OPT needs future knowledge, so it is a theoretical benchmark rather than a practical online rule.'
+        }
+      };
 
       const PRESETS = {
         fifo1:   { str: '1, 3, 0, 3, 5, 6, 3', frames: 3, algo: 'FIFO' },
@@ -1513,6 +1863,11 @@
         incFrameBtn: document.getElementById('incFrameBtn'),
         frameVal: document.getElementById('frameVal'),
         algoBtns: document.querySelectorAll('#algoSelector button'),
+        studyAlgoCard: document.getElementById('studyAlgoCard'),
+        studyAlgoTitle: document.getElementById('studyAlgoTitle'),
+        studyAlgoRule: document.getElementById('studyAlgoRule'),
+        studyAlgoChoice: document.getElementById('studyAlgoChoice'),
+        studyAlgoNote: document.getElementById('studyAlgoNote'),
         initBtn: document.getElementById('initBtn'),
         inputError: document.getElementById('inputError'),
         presetBtns: document.querySelectorAll('[data-preset]'),
@@ -1823,6 +2178,7 @@
       // =======================================================================
       function renderAll() {
         if (!state.sim) return;
+        renderStudyGuide();
         renderControls();
         renderTape();
         renderArchitecture();
@@ -1833,6 +2189,15 @@
           renderComparePanel();
         }
         state.lastRenderedStep = state.currentStep;
+      }
+
+      function renderStudyGuide() {
+        const note = STUDY_NOTES[state.algo];
+        el.studyAlgoCard.dataset.algo = state.algo;
+        el.studyAlgoTitle.textContent = note.title;
+        el.studyAlgoRule.textContent = note.rule;
+        el.studyAlgoChoice.textContent = note.choice;
+        el.studyAlgoNote.textContent = note.note;
       }
 
       function renderControls() {
