@@ -3,10 +3,585 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="refresh" content="0; url=./page_replacement_algorithm_visualizer.html" />
-  <title>Operating Systems Study Studio</title>
+  <title>Operating Systems Study Studio | Lectures 13–24</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="page_replacement_algorithm_visualizer.css">
 </head>
 <body>
-  <p>Opening the study studio. If it does not open automatically, <a href="./page_replacement_algorithm_visualizer.html">open it here</a>.</p>
+  <div class="shell">
+
+    <!-- HEADER -->
+    <header class="site-header">
+      <div>
+        <h1 class="site-title">Operating Systems Study Studio</h1>
+        <p class="site-sub">A visual study guide for Lectures 13–24. No account, server, or database.</p>
+      </div>
+      <div class="pipeline-pill">
+        <span>12 Lectures</span> &rarr; <span>5 Interactive Labs</span> &rarr; <span>100% Client-side</span>
+      </div>
+    </header>
+
+    <nav class="course-nav" aria-label="Course sections">
+      <a href="#courseMap">Course map</a>
+      <a href="#studyLibrary">Study notes</a>
+      <a href="#interactiveLabs">Interactive labs</a>
+      <a href="#pageReplacement">Page replacement</a>
+    </nav>
+
+    <section id="courseMap" class="course-hero card" aria-labelledby="courseTitle">
+      <div class="course-hero-copy">
+        <span class="section-label">OPERATING SYSTEMS / MIDTERM TO FINAL</span>
+        <h2 id="courseTitle">Understand the ideas. Trace the algorithms. See every step.</h2>
+        <p>Review the topics from process communication through disk scheduling, then use small interactive labs to make the hard-to-picture algorithms concrete.</p>
+        <div class="course-hero-actions">
+          <a class="btn btn-primary" href="#studyLibrary">Start with the study notes</a>
+          <a class="btn" href="#interactiveLabs">Jump to interactive labs</a>
+        </div>
+      </div>
+      <div class="course-hero-stats" aria-label="Course features">
+        <div><strong>13–24</strong><span>Lecture range</span></div>
+        <div><strong>12</strong><span>Topics covered</span></div>
+        <div><strong>0</strong><span>Databases or build steps</span></div>
+      </div>
+    </section>
+
+    <section class="section-block course-section" aria-labelledby="mapHeading">
+      <div class="section-kicker">
+        <div>
+          <span class="section-label">01 / COURSE MAP</span>
+          <h2 id="mapHeading" class="course-section-title">Your syllabus, organized</h2>
+        </div>
+        <span id="lectureCount" class="mono course-count">12 lectures</span>
+      </div>
+      <div id="lectureGrid" class="lecture-grid"></div>
+    </section>
+
+    <section id="studyLibrary" class="section-block course-section" aria-labelledby="notesHeading">
+      <div class="section-kicker notes-heading">
+        <div>
+          <span class="section-label">02 / STUDY NOTES</span>
+          <h2 id="notesHeading" class="course-section-title">Build the mental model first</h2>
+          <p class="study-intro">Each lecture has the core idea, a concise explanation, and the details to check when solving exam questions.</p>
+        </div>
+        <label class="lecture-search">
+          <span class="sr-only">Search lecture notes</span>
+          <input id="lectureSearch" class="text-input" type="search" placeholder="Search a topic or lecture..." autocomplete="off" />
+        </label>
+      </div>
+      <div id="lectureNotes" class="lecture-notes"></div>
+      <p id="lectureSearchEmpty" class="empty-search hidden">No lecture notes match that search. Try a broader topic.</p>
+    </section>
+
+    <section id="interactiveLabs" class="section-block course-section" aria-labelledby="labsHeading">
+      <div class="section-kicker">
+        <div>
+          <span class="section-label">03 / INTERACTIVE ALGORITHM LABS</span>
+          <h2 id="labsHeading" class="course-section-title">Run the algorithm, one decision at a time</h2>
+        </div>
+        <span class="course-count">Runs locally in your browser</span>
+      </div>
+
+      <article id="petersonLab" class="card lab-card">
+        <div class="lab-heading">
+          <div>
+            <span class="study-card-label">LECTURES 14–16 / CRITICAL SECTION</span>
+            <h3>Peterson&rsquo;s solution</h3>
+            <p>Follow two processes as they set intent, yield priority, wait on the entry condition, and leave the critical section.</p>
+          </div>
+          <span class="lab-badge">2 processes</span>
+        </div>
+        <div class="peterson-state-grid">
+          <div class="peterson-process" id="petersonP0"><strong>Process P0</strong><span id="petersonFlag0">flag[0] = false</span><span class="process-state">Outside critical section</span></div>
+          <div class="peterson-shared"><span>Shared turn</span><strong id="petersonTurn">turn = 0</strong></div>
+          <div class="peterson-process" id="petersonP1"><strong>Process P1</strong><span id="petersonFlag1">flag[1] = false</span><span class="process-state">Outside critical section</span></div>
+        </div>
+        <div class="lab-live-output" aria-live="polite">
+          <span id="petersonStep" class="lab-step-count">Step 0 / 9</span>
+          <p id="petersonNarration">Start the trace to see how the two flags and turn variable protect the critical section.</p>
+        </div>
+        <div class="lab-controls">
+          <button id="petersonReset" class="btn btn-sm" type="button">Reset</button>
+          <button id="petersonPrev" class="btn btn-sm" type="button" disabled>Previous</button>
+          <button id="petersonNext" class="btn btn-accent btn-sm" type="button">Next event</button>
+        </div>
+        <p class="lab-footnote">For two processes, Peterson&rsquo;s solution provides mutual exclusion, progress, and bounded waiting assuming atomic reads/writes and a suitable memory model.</p>
+      </article>
+
+      <article id="bankerLab" class="card lab-card">
+        <div class="lab-heading">
+          <div>
+            <span class="study-card-label">LECTURES 17–18 / DEADLOCK AVOIDANCE</span>
+            <h3>Banker&rsquo;s safety check</h3>
+            <p>Try to find an order in which every process can finish with the currently available resources.</p>
+          </div>
+          <span class="lab-badge">3 resource types</span>
+        </div>
+        <div class="banker-summary">
+          <div><span>Available</span><strong id="bankerAvailable">3, 3, 2</strong></div>
+          <div><span>Safe sequence found so far</span><strong id="bankerSequence">—</strong></div>
+          <div><span>Safety result</span><strong id="bankerVerdict">Not checked</strong></div>
+        </div>
+        <div class="study-table-wrap">
+          <table class="study-table banker-table">
+            <thead><tr><th>Process</th><th>Allocation A B C</th><th>Maximum A B C</th><th>Need A B C</th><th>Status</th></tr></thead>
+            <tbody id="bankerRows"></tbody>
+          </table>
+        </div>
+        <div class="lab-live-output" aria-live="polite">
+          <span id="bankerStep" class="lab-step-count">Step 0 / 5</span>
+          <p id="bankerNarration">Need = Maximum − Allocation. Choose a process whose Need is no greater than Available; after it finishes, release its allocation.</p>
+        </div>
+        <div class="lab-controls">
+          <button id="bankerReset" class="btn btn-sm" type="button">Reset check</button>
+          <button id="bankerPrev" class="btn btn-sm" type="button" disabled>Previous</button>
+          <button id="bankerNext" class="btn btn-accent btn-sm" type="button">Run next safe process</button>
+        </div>
+      </article>
+
+      <article id="memoryLab" class="card lab-card">
+        <div class="lab-heading">
+          <div>
+            <span class="study-card-label">LECTURES 19–20 / CONTIGUOUS ALLOCATION</span>
+            <h3>First, best, next, and worst fit</h3>
+            <p>Allocate each process to a free hole. Watch the remainder shrink and compare the placement strategy.</p>
+          </div>
+          <span class="lab-badge">Variable partitions</span>
+        </div>
+        <div class="lab-input-grid">
+          <label class="field"><span class="field-label">Free holes (KB)</span><input id="memoryHolesInput" class="text-input" value="100, 500, 200, 300, 600" /></label>
+          <label class="field"><span class="field-label">Processes (KB)</span><input id="memoryProcessesInput" class="text-input" value="212, 417, 112, 426" /></label>
+          <label class="field"><span class="field-label">Placement strategy</span>
+            <select id="memoryFitSelect" class="text-input">
+              <option value="first">First fit</option><option value="best">Best fit</option><option value="next">Next fit</option><option value="worst">Worst fit</option>
+            </select>
+          </label>
+          <button id="memoryLoad" class="btn btn-primary" type="button">Load example</button>
+        </div>
+        <div id="memoryBlocks" class="memory-blocks" aria-label="Memory allocation map"></div>
+        <div class="memory-summary">
+          <span id="memoryProgress">0 processes placed</span>
+          <span id="memoryFreeTotal">Free: 1,700 KB</span>
+          <span id="memoryHoleCount">5 free holes</span>
+        </div>
+        <div class="lab-live-output" aria-live="polite">
+          <span id="memoryStep" class="lab-step-count">Ready</span>
+          <p id="memoryNarration">Load the example, then allocate one process at a time. This model uses variable-size partitions, so leftover free space remains a hole.</p>
+        </div>
+        <div class="lab-controls">
+          <button id="memoryReset" class="btn btn-sm" type="button">Reset</button>
+          <button id="memoryNext" class="btn btn-accent btn-sm" type="button">Allocate next process</button>
+        </div>
+        <p class="lab-footnote">External fragmentation is free memory split into separate holes. Compaction can combine those holes when processes can be relocated; fixed partitions can instead waste space inside an allocated partition.</p>
+      </article>
+
+      <article id="addressLab" class="card lab-card">
+        <div class="lab-heading">
+          <div>
+            <span class="study-card-label">LECTURE 21 / ADDRESS TRANSLATION</span>
+            <h3>Logical address to physical address</h3>
+            <p>Switch between paging and segmentation. Follow the translation checks before a physical address is produced.</p>
+          </div>
+          <span class="lab-badge">Paging / segmentation</span>
+        </div>
+        <div class="segmented address-tabs" role="tablist" aria-label="Address translation method">
+          <button id="pagingMode" class="active" type="button" role="tab" aria-selected="true">Paging</button>
+          <button id="segmentMode" type="button" role="tab" aria-selected="false">Segmentation</button>
+        </div>
+        <div id="pagingAddressForm" class="address-form">
+          <label class="field"><span class="field-label">Logical address</span><input id="logicalAddressInput" class="text-input" type="number" min="0" value="2500" /></label>
+          <p class="lab-footnote">Example page table (page → frame): 0→5, 1→2, 2→8, 3→1, 4→6, 5→3, 6→9, 7→4. Page size: 1,024 bytes.</p>
+        </div>
+        <div id="segmentAddressForm" class="address-form hidden">
+          <label class="field"><span class="field-label">Segment number (0–3)</span><input id="segmentNumberInput" class="text-input" type="number" min="0" max="3" value="1" /></label>
+          <label class="field"><span class="field-label">Offset</span><input id="segmentOffsetInput" class="text-input" type="number" min="0" value="120" /></label>
+          <p class="lab-footnote">Segment table (base, limit): S0 (0, 400), S1 (1,400, 500), S2 (630, 600), S3 (2,000, 300).</p>
+        </div>
+        <button id="translateAddress" class="btn btn-primary" type="button">Translate address</button>
+        <div id="addressResult" class="lab-live-output" aria-live="polite">
+          <span class="lab-step-count">Translation steps</span>
+          <p>Choose an address and translate it to see the page/offset or segment bounds check.</p>
+        </div>
+      </article>
+
+      <article id="diskLab" class="card lab-card">
+        <div class="lab-heading">
+          <div>
+            <span class="study-card-label">LECTURES 23–24 / DISK SCHEDULING</span>
+            <h3>Disk head scheduling</h3>
+            <p>Reveal each head movement, the request served, and cumulative seek distance.</p>
+          </div>
+          <span class="lab-badge">Cylinders 0–199</span>
+        </div>
+        <div class="lab-input-grid disk-input-grid">
+          <label class="field"><span class="field-label">Request queue</span><input id="diskQueueInput" class="text-input" value="98, 183, 37, 122, 14, 124, 65, 67" /></label>
+          <label class="field"><span class="field-label">Starting head</span><input id="diskHeadInput" class="text-input" type="number" min="0" max="199" value="53" /></label>
+          <label class="field"><span class="field-label">Algorithm</span>
+            <select id="diskAlgorithm" class="text-input">
+              <option value="FCFS">FCFS</option><option value="SSTF">SSTF</option><option value="SCAN">SCAN</option><option value="CSCAN">C-SCAN</option><option value="LOOK">LOOK</option><option value="CLOOK">C-LOOK</option>
+            </select>
+          </label>
+          <label class="field"><span class="field-label">Initial direction</span>
+            <select id="diskDirection" class="text-input"><option value="right">Toward higher cylinders</option><option value="left">Toward lower cylinders</option></select>
+          </label>
+          <button id="diskLoad" class="btn btn-primary" type="button">Build seek path</button>
+        </div>
+        <div class="disk-summary">
+          <div><span>Current head</span><strong id="diskCurrentHead">53</strong></div>
+          <div><span>Requests completed</span><strong id="diskServed">0 / 8</strong></div>
+          <div><span>Total head movement</span><strong id="diskTotalSeek">0 cylinders</strong></div>
+        </div>
+        <div class="disk-track" aria-hidden="true"><div id="diskHeadMarker" class="disk-head-marker"></div><span>0</span><span>100</span><span>199</span></div>
+        <div id="diskPath" class="disk-path" aria-live="polite"></div>
+        <div class="lab-live-output" aria-live="polite">
+          <span id="diskStep" class="lab-step-count">Ready</span>
+          <p id="diskNarration">FCFS follows arrival order. SSTF selects the nearest pending request. SCAN variants sweep to a boundary; LOOK variants reverse at the last request.</p>
+        </div>
+        <div class="lab-controls">
+          <button id="diskReset" class="btn btn-sm" type="button">Reset</button>
+          <button id="diskNext" class="btn btn-accent btn-sm" type="button">Next movement</button>
+        </div>
+      </article>
+    </section>
+
+    <section id="pageReplacement" class="section-block study-guide" aria-labelledby="studyTitle">
+      <div class="study-heading">
+        <div>
+          <span class="section-label">04 / LECTURE 22 / VIRTUAL MEMORY</span>
+          <h2 id="studyTitle" class="study-title">Page replacement, made easier to reason through.</h2>
+          <p class="study-intro">Learn what happens on a page hit or fault, compare the replacement rules, then step through the same decisions in the simulator below.</p>
+        </div>
+        <a class="pill-btn" href="#simulatorInput">Go to simulator &darr;</a>
+      </div>
+
+      <div class="study-overview-grid">
+        <article class="card study-card">
+          <span class="study-card-label">The core idea</span>
+          <h3>Pages compete for limited RAM frames.</h3>
+          <p>A process requests pages in a reference string. RAM can hold only as many pages as there are frames. The operating system checks memory on every request and uses a replacement rule only when a missing page arrives while every frame is full.</p>
+          <div class="study-term-grid">
+            <div class="study-term">
+              <strong>Page hit</strong>
+              <span>The requested page is already in RAM. No replacement is needed.</span>
+            </div>
+            <div class="study-term">
+              <strong>Page fault</strong>
+              <span>The page is absent, so it must be brought in from backing storage.</span>
+            </div>
+            <div class="study-term">
+              <strong>Replacement</strong>
+              <span>If RAM is full, choose a resident page to evict before loading the new one.</span>
+            </div>
+          </div>
+        </article>
+
+        <article id="studyAlgoCard" class="card study-card study-algo-card" data-algo="OPT" aria-live="polite">
+          <span class="study-card-label">Selected rule / follows the simulator</span>
+          <h3 id="studyAlgoTitle">Optimal (OPT)</h3>
+          <p id="studyAlgoRule">On a fault with full frames, replace the page whose next request is farthest in the future.</p>
+          <div class="study-decision">
+            <strong id="studyAlgoDecision">How to choose</strong>
+            <span id="studyAlgoChoice">Look ahead in the remaining reference string; evict the page used latest, or never used again.</span>
+          </div>
+          <p id="studyAlgoNote" class="study-callout">OPT needs future knowledge, so it is a theoretical benchmark rather than a practical online rule.</p>
+        </article>
+      </div>
+
+      <div class="study-detail-grid">
+        <article class="card study-card">
+          <span class="study-card-label">Solve any trace / repeat this loop</span>
+          <h3>Work one reference at a time.</h3>
+          <ol class="study-steps">
+            <li><strong>Read the next page</strong> in the reference string.</li>
+            <li><strong>Check all frames.</strong> If the page is present, record a hit. For LRU or MRU, update its last-used time.</li>
+            <li><strong>If it is absent,</strong> record a fault. Use an empty frame if one exists.</li>
+            <li><strong>If all frames are full,</strong> apply the selected rule, mark the victim, and load the requested page into that frame.</li>
+            <li><strong>Move to the next reference</strong> and keep cumulative hit and fault counts.</li>
+          </ol>
+          <span class="study-formula">Fault rate = faults &divide; references processed &times; 100%</span>
+        </article>
+
+        <article class="card study-card">
+          <span class="study-card-label">Exam checklist</span>
+          <h3>Keep the bookkeeping consistent.</h3>
+          <ul class="study-checklist">
+            <li>Write the frame count and algorithm above your trace.</li>
+            <li>Mark hits separately; a hit never loads or evicts a page.</li>
+            <li>For FIFO, a hit does <em>not</em> change arrival order.</li>
+            <li>For LRU and MRU, hits update recency; compare last-use steps.</li>
+            <li>For OPT, inspect only references after the current request.</li>
+            <li>Check that hits + faults equals the number of processed references.</li>
+          </ul>
+        </article>
+      </div>
+
+      <div class="section-kicker">
+        <span class="section-label">QUICK COMPARISON / REPLACEMENT RULES</span>
+      </div>
+      <div class="study-table-wrap">
+        <table class="study-table">
+          <thead>
+            <tr><th>Algorithm</th><th>Victim when memory is full</th><th>What to track</th><th>Key point</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>FIFO</td><td>The page that entered RAM earliest.</td><td>Arrival order; hits do not move a page.</td><td>Simple; can exhibit Belady&rsquo;s anomaly.</td></tr>
+            <tr><td>LRU</td><td>The page not used for the longest time in the past.</td><td>Most recent reference to each resident page.</td><td>Uses past behavior; hits refresh recency.</td></tr>
+            <tr><td>MRU</td><td>The page used most recently.</td><td>Most recent reference to each resident page.</td><td>An instructive contrast to LRU; workload-dependent.</td></tr>
+            <tr><td>Optimal</td><td>The page whose next use is farthest away, or never occurs again.</td><td>The remaining future reference string.</td><td>Minimum possible faults for this known string; not implementable online.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="study-footnote">The syllabus&rsquo;s FCFS wording refers here to the first-arrival idea: FIFO is the page-replacement rule shown in this visualizer. FCFS is also used separately for CPU and disk scheduling.</p>
+    </section>
+
+    <!-- =======================================================================
+         05 / PAGE REPLACEMENT INPUT
+         ======================================================================= -->
+    <section id="simulatorInput" class="section-block" aria-label="Input System">
+      <div class="section-kicker">
+        <span class="section-label">05 / PAGE REPLACEMENT INPUT</span>
+      </div>
+
+      <div class="card input-card">
+        <div class="input-grid">
+          <div class="field grow">
+            <label class="field-label" for="refInput">
+              <span>Reference String (comma or space separated)</span>
+              <span id="parsedCount" class="mono" style="color:var(--ink-primary);">14 pages</span>
+            </label>
+            <input
+              id="refInput"
+              class="text-input"
+              type="text"
+              value="7, 0, 1, 2, 0, 3, 0, 4, 2, 3, 0, 3, 2, 3"
+              placeholder="e.g., 7, 0, 1, 2, 0, 3, 0, 4"
+              autocomplete="off"
+              spellcheck="false"
+            />
+          </div>
+
+          <div class="field">
+            <span class="field-label">Page Frames</span>
+            <div class="stepper">
+              <button id="decFrameBtn" type="button" aria-label="Decrease frames">&minus;</button>
+              <span id="frameVal" class="stepper-val">4</span>
+              <button id="incFrameBtn" type="button" aria-label="Increase frames">+</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="field-label">Algorithm</span>
+            <div class="segmented" id="algoSelector" role="tablist">
+              <button type="button" data-algo="FIFO">FIFO</button>
+              <button type="button" data-algo="LRU">LRU</button>
+              <button type="button" data-algo="MRU">MRU</button>
+              <button type="button" data-algo="OPT" class="active">Optimal</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <button id="initBtn" class="btn btn-primary" type="button">Initialize / Load Input</button>
+          </div>
+        </div>
+
+        <div id="inputError" class="input-error" role="alert"></div>
+
+        <div class="input-footer">
+          <div class="presets-group">
+            <span class="presets-title">Presets:</span>
+            <button type="button" class="pill-btn" data-preset="fifo1">Slide Ex 1 (FIFO)</button>
+            <button type="button" class="pill-btn" data-preset="slide24">Slide Ex 2&ndash;4 (OPT/LRU/MRU)</button>
+            <button type="button" class="pill-btn" data-preset="classic">Textbook Classic</button>
+            <button type="button" class="pill-btn" data-preset="belady">B&eacute;l&aacute;dy&rsquo;s Anomaly</button>
+            <button type="button" id="randomBtn" class="pill-btn">Random</button>
+          </div>
+
+          <!-- Live Push Mode -->
+          <div class="live-push-box">
+            <span class="live-push-label">Push Page:</span>
+            <input id="pushPageInput" class="live-push-input" type="text" maxlength="3" placeholder="e.g. 5" aria-label="New page ID" />
+            <button id="pushPageBtn" class="btn btn-sm" type="button">+ Add &amp; Step</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         06 / PAGE REPLACEMENT VISUALIZER STAGE
+         ======================================================================= -->
+    <section class="section-block" aria-label="Step-by-Step Visualizer">
+      <div class="section-kicker">
+        <span class="section-label">06 / STEP-BY-STEP VISUALIZER</span>
+      </div>
+
+      <!-- Sticky Step Controller Bar -->
+      <div class="card controller-bar">
+        <div class="ctrl-group">
+          <button id="resetBtn" class="btn btn-sm" type="button">Reset (Step 0)</button>
+          <button id="prevBtn" class="btn btn-sm" type="button">&larr; Prev</button>
+          <button id="nextBtn" class="btn btn-accent btn-sm" type="button">Next Step &rarr;</button>
+          <button id="playBtn" class="btn btn-sm" type="button">&#9654; Play</button>
+          <div class="speed-pills" role="group" aria-label="Playback speed">
+            <button type="button" data-speed="1300">0.5&times;</button>
+            <button type="button" data-speed="700" class="active">1&times;</button>
+            <button type="button" data-speed="320">2&times;</button>
+          </div>
+          <button id="finishBtn" class="btn btn-sm" type="button">Finish All &#9197;</button>
+        </div>
+
+        <div class="progress-meta">
+          <span id="progressPill" class="progress-pill">Step 0 of 14</span>
+          <span class="kbd-hint">&larr;/&rarr; Step &middot; Space Play &middot; R Reset</span>
+        </div>
+      </div>
+
+      <!-- Live Reference Stream Tape -->
+      <div class="card tape-card">
+        <div class="tape-header">
+          <span><strong>Reference Stream Tape</strong> &mdash; Click any processed page to jump to that step</span>
+          <span id="tapeStatus" class="mono">Ready at Step 0</span>
+        </div>
+        <div id="tapeTrack" class="tape-track"></div>
+      </div>
+
+    </section>
+
+    <div id="visualizerWorkspace" class="visualizer-workspace">
+      <section class="workspace-panel output-sidebar" aria-label="Live Output System">
+        <div class="metrics-bar">
+          <div class="card metric-card">
+            <span class="metric-label">Processed</span>
+            <span id="mProcessed" class="metric-value">0 / 14</span>
+          </div>
+          <div class="card metric-card">
+            <span class="metric-label">Page Faults (Miss)</span>
+            <span id="mFaults" class="metric-value fault">0</span>
+          </div>
+          <div class="card metric-card">
+            <span class="metric-label">Page Hits</span>
+            <span id="mHits" class="metric-value hit">0</span>
+          </div>
+          <div class="card metric-card">
+            <span class="metric-label">Fault Rate</span>
+            <span id="mFaultRate" class="metric-value fault">0.0%</span>
+          </div>
+          <div class="card metric-card">
+            <span class="metric-label">Hit Ratio</span>
+            <span id="mHitRate" class="metric-value hit">0.0%</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="output-header">
+            <div class="segmented" role="tablist">
+              <button id="tabStepOut" type="button" class="active">Step-by-Step Output</button>
+              <button id="tabCompareOut" type="button">Compare All (FIFO / LRU / MRU / OPT)</button>
+            </div>
+            <button id="exportCsvBtn" class="btn btn-sm" type="button">Export CSV / Copy Output</button>
+          </div>
+
+          <div id="stepOutPanel">
+            <div id="tableEmptyState" class="table-empty">
+              Click <strong>Next Step</strong> or <strong>Play</strong> to begin populating the output table step by step.
+            </div>
+            <div id="tableScrollWrap" class="table-scroll hidden">
+              <table id="outputTable" class="out-table"></table>
+            </div>
+
+            <div class="log-section">
+              <h3 class="log-title">Step-by-Step Execution Log</h3>
+              <div id="execLog" class="log-list">
+                <div class="log-entry" style="color:var(--ink-secondary); cursor:default;">
+                  [Step 00] System initialized. Waiting for first CPU page request...
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="compareOutPanel" class="compare-panel hidden">
+            <div id="beladyBanner" class="belady-banner hidden"></div>
+            <div style="overflow-x:auto;">
+              <table class="cmp-table">
+                <thead>
+                  <tr>
+                    <th>Algorithm</th>
+                    <th style="text-align:right;">Page Faults</th>
+                    <th style="text-align:right;">Page Hits</th>
+                    <th style="text-align:right;">Hit Ratio</th>
+                    <th style="text-align:right;">Fault Rate</th>
+                  </tr>
+                </thead>
+                <tbody id="compareTableBody"></tbody>
+              </table>
+            </div>
+            <div class="chart-box">
+              <div class="chart-legend" id="compareChartLegend"></div>
+              <div id="compareChartHost"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div
+        id="workspaceDivider"
+        class="workspace-divider"
+        role="separator"
+        tabindex="0"
+        aria-label="Resize output and visualizer panels"
+        aria-orientation="vertical"
+        aria-valuemin="32"
+        aria-valuemax="50"
+        aria-valuenow="48"
+        aria-valuetext="Output panel 48%"
+      ></div>
+
+      <section class="workspace-panel visualizer-sidebar" aria-label="Memory and algorithm visualizer">
+        <div class="arch-grid">
+          <div class="card arch-col">
+            <div class="arch-col-title">
+              <span>CPU Request &amp; Status</span>
+              <span id="cpuStepTag" class="mono">IDLE</span>
+            </div>
+            <div class="cpu-box">
+              <span class="cpu-req-label">Requested Page</span>
+              <div id="cpuPageId" class="cpu-page-id">&mdash;</div>
+              <span id="cpuBadge" class="status-badge waiting">WAITING</span>
+            </div>
+            <p id="cpuNarration" class="cpu-narration">
+              Input loaded. Click <strong>Next Step</strong> or press <strong>Space</strong> to send the first page request from the CPU.
+            </p>
+          </div>
+
+          <div class="card arch-col">
+            <div class="arch-col-title">
+              <span>RAM &mdash; Physical Page Frames</span>
+              <span id="ramUsageTag" class="mono">0 / 4 used</span>
+            </div>
+            <div id="ramFramesList" class="ram-list"></div>
+          </div>
+
+          <div class="card arch-col">
+            <div class="arch-col-title">
+              <span id="decisionTitle">Algorithm Decision State</span>
+              <span id="algoBadge" class="mono">OPT</span>
+            </div>
+            <div id="decisionList" class="decision-list"></div>
+
+            <div class="disk-box">
+              <div class="arch-col-title" style="padding-bottom:6px;">
+                <span>Disk / Backing Store</span>
+                <span class="mono" style="font-weight:400;">Not in RAM</span>
+              </div>
+              <div id="diskChips" class="disk-chips"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+  </div>
+
+  <script src="page_replacement_algorithm_visualizer.js"></script>
 </body>
 </html>
