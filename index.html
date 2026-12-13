@@ -147,11 +147,16 @@
             <h3>First, best, next, and worst fit</h3>
             <p>Allocate each process to a free hole. Watch the remainder shrink and compare the placement strategy.</p>
           </div>
-          <span class="lab-badge">Variable partitions</span>
+          <span id="memoryModeBadge" class="lab-badge">Variable partitions</span>
         </div>
-        <div class="lab-input-grid">
-          <label class="field"><span class="field-label">Free holes (KB)</span><input id="memoryHolesInput" class="text-input" value="100, 500, 200, 300, 600" /></label>
+        <div class="lab-input-grid memory-input-grid">
+          <label class="field"><span id="memorySizesLabel" class="field-label">Free holes (KB)</span><input id="memoryHolesInput" class="text-input" value="100, 500, 200, 300, 600" /></label>
           <label class="field"><span class="field-label">Processes (KB)</span><input id="memoryProcessesInput" class="text-input" value="212, 417, 112, 426" /></label>
+          <label class="field"><span class="field-label">Partition model</span>
+            <select id="memoryPartitionMode" class="text-input">
+              <option value="variable">Variable partitions</option><option value="fixed">Fixed partitions</option>
+            </select>
+          </label>
           <label class="field"><span class="field-label">Placement strategy</span>
             <select id="memoryFitSelect" class="text-input">
               <option value="first">First fit</option><option value="best">Best fit</option><option value="next">Next fit</option><option value="worst">Worst fit</option>
@@ -164,16 +169,17 @@
           <span id="memoryProgress">0 processes placed</span>
           <span id="memoryFreeTotal">Free: 1,700 KB</span>
           <span id="memoryHoleCount">5 free holes</span>
+          <span id="memoryInternalWaste">Internal fragmentation: 0 KB</span>
         </div>
         <div class="lab-live-output" aria-live="polite">
           <span id="memoryStep" class="lab-step-count">Ready</span>
-          <p id="memoryNarration">Load the example, then allocate one process at a time. This model uses variable-size partitions, so leftover free space remains a hole.</p>
+          <p id="memoryNarration">Load the example, then allocate one process at a time. Choose variable partitions to split holes or fixed partitions to compare unused space inside allocated partitions.</p>
         </div>
         <div class="lab-controls">
           <button id="memoryReset" class="btn btn-sm" type="button">Reset</button>
           <button id="memoryNext" class="btn btn-accent btn-sm" type="button">Allocate next process</button>
         </div>
-        <p class="lab-footnote">External fragmentation is free memory split into separate holes. Compaction can combine those holes when processes can be relocated; fixed partitions can instead waste space inside an allocated partition.</p>
+        <p class="lab-footnote">In variable partitions, fit selects and splits a free hole, which can create external fragmentation. In fixed partitions, fit selects one free partition for each process; the unused remainder is internal fragmentation and cannot hold another process. Compaction can combine variable-size holes when relocation is supported.</p>
       </article>
 
       <article id="addressLab" class="card lab-card">

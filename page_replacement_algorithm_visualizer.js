@@ -8,6 +8,7 @@
             group: 'Process communication',
             title: 'Processes and communication models',
             summary: 'Processes cooperate by exchanging information or sharing data. The operating system provides mechanisms that control how data moves and how processes coordinate.',
+            topics: ['Interprocess communication', 'Shared memory', 'Message passing', 'Communication models'],
             points: ['Shared memory lets processes communicate through a common region; synchronization is the programmer’s responsibility.', 'Message passing uses send/receive operations and can be direct or mailbox-based.', 'Communication can be blocking (synchronous) or non-blocking (asynchronous); buffering may be zero, bounded, or unbounded.'],
             steps: ['Identify the communicating processes and data.', 'Choose shared memory or message passing.', 'Define synchronization and buffer behavior.', 'Handle ordering, data consistency, and process failure.'],
             exam: 'Compare shared memory and message passing; classify direct/indirect and blocking/non-blocking communication.'
@@ -17,6 +18,7 @@
             group: 'Process synchronization',
             title: 'Producer–consumer, race conditions, and critical sections',
             summary: 'Concurrent operations can interleave unpredictably. If the result depends on timing, a race condition exists; shared state must be protected by a correct critical-section protocol.',
+            topics: ['Producer–consumer', 'Race conditions', 'Critical sections', 'Bounded buffer'],
             points: ['The bounded-buffer producer waits when the buffer is full; the consumer waits when it is empty.', 'A critical section accesses shared data and needs mutual exclusion.', 'A correct solution must also provide progress and bounded waiting; mutual exclusion alone is not enough.'],
             steps: ['Mark shared variables and critical sections.', 'Show a possible interleaving of process operations.', 'Check whether the interleaving violates an invariant.', 'Protect the shared update and check all critical-section requirements.'],
             exam: 'Trace a bounded buffer and explain a lost update or race using a concrete interleaving.'
@@ -26,6 +28,7 @@
             group: 'Mutual exclusion',
             title: 'Interrupt disabling, locks, strict alternation, and Peterson',
             summary: 'Software and hardware techniques attempt to ensure that only one process at a time executes a critical section. Each technique has assumptions and limitations.',
+            topics: ['Disabling interrupts', 'Lock variables', 'Strict alternation', 'Peterson’s solution'],
             points: ['Disabling interrupts can protect short kernel sections on a single processor, but is unsuitable as a general user-level solution or for multiprocessors.', 'A plain lock variable is itself racy unless its test-and-set is atomic.', 'Strict alternation can violate progress when the other process is not interested.', 'Peterson’s two-process algorithm combines intent flags and a turn variable.'],
             steps: ['Set flag[i] to show intent to enter.', 'Set turn to the other process.', 'Wait while the other process wants entry and has priority.', 'Enter the critical section, then clear flag[i] on exit.'],
             exam: 'State Peterson’s entry condition and identify why strict alternation fails the progress requirement.'
@@ -35,6 +38,7 @@
             group: 'Synchronization primitives',
             title: 'Sleep/wakeup and binary or counting semaphores',
             summary: 'Blocking primitives coordinate processes without busy-waiting. Correct atomicity and ordering prevent lost wakeups and protect shared resources.',
+            topics: ['Sleep and wakeup', 'Binary semaphore', 'Counting semaphore'],
             points: ['A binary semaphore represents one available permit; a counting semaphore represents multiple identical resources.', 'wait/down decrements or blocks; signal/up increments and may wake a waiter.', 'A mutex has ownership semantics; a semaphore is a signaling/counting primitive.', 'The classic sleep/wakeup race occurs if a wakeup happens before the consumer actually sleeps.'],
             steps: ['Initialize the semaphore to the number of available permits.', 'Call wait before entering the protected region or consuming a resource.', 'Perform the operation while holding the permit.', 'Call signal on every exit path to release the permit.'],
             exam: 'Trace semaphore values and blocked processes for the producer–consumer problem; distinguish mutex from counting semaphore.'
@@ -44,7 +48,8 @@
             group: 'Deadlocks',
             title: 'Deadlock, resource-allocation graphs, and necessary conditions',
             summary: 'A deadlock is a set of processes permanently waiting for resources held by one another. Resource-allocation graphs make requests and ownership visible.',
-            points: ['The four necessary conditions are mutual exclusion, hold-and-wait, no preemption, and circular wait.', 'A request edge goes process → resource; an assignment edge goes resource → process.', 'With one instance per resource type, a cycle implies deadlock; with multiple instances, a cycle indicates the possibility, not proof, of deadlock.'],
+            topics: ['Deadlock', 'Resource-allocation graphs (RAG)', 'Necessary conditions', 'Deadlock handling methods'],
+            points: ['The four necessary conditions are mutual exclusion, hold-and-wait, no preemption, and circular wait.', 'A request edge goes process → resource; an assignment edge goes resource → process.', 'With one instance per resource type, a cycle implies deadlock; with multiple instances, a cycle indicates the possibility, not proof, of deadlock.', 'The main handling approaches are ignoring deadlocks, prevention, avoidance, and detection followed by recovery.'],
             steps: ['Draw process and resource nodes with instance counts.', 'Add assignment edges for held resources.', 'Add request edges for outstanding requests.', 'Inspect cycles and apply the correct single-instance or multi-instance interpretation.'],
             exam: 'Name all four Coffman conditions and determine what a cycle means for the stated resource-instance model.'
           },
@@ -53,7 +58,8 @@
             group: 'Deadlock handling',
             title: 'Prevention, avoidance, safe states, and Banker’s algorithm',
             summary: 'Deadlock prevention breaks a necessary condition; avoidance grants a request only when the resulting state remains safe.',
-            points: ['A safe state has an order in which every process can finish with available resources plus resources released by earlier finishers.', 'An unsafe state is not necessarily deadlocked; it means no safe completion order is currently established.', 'Banker’s algorithm requires each process to declare its maximum demand.', 'Detection and recovery allow deadlock to occur, then detect cycles and recover by preemption, rollback, or termination.'],
+            topics: ['Prevention', 'Avoidance', 'Safe and unsafe states', 'Banker’s algorithm'],
+            points: ['Prevention denies at least one necessary deadlock condition; avoidance evaluates each request and grants it only if the resulting state remains safe.', 'A safe state has an order in which every process can finish with available resources plus resources released by earlier finishers.', 'An unsafe state is not necessarily deadlocked; it means no safe completion order is currently established.', 'Banker’s algorithm requires each process to declare its maximum demand. Detection and recovery instead allow deadlock, then recover by preemption, rollback, or termination.'],
             steps: ['Compute Need = Maximum − Allocation.', 'Set Work = Available and mark every process unfinished.', 'Find an unfinished process with Need ≤ Work.', 'Assume it finishes, add its Allocation to Work, and repeat.', 'If all finish, the state is safe; otherwise the state is unsafe.'],
             exam: 'Calculate Need and show each Work vector when finding a safe sequence; do not call every unsafe state deadlocked.'
           },
@@ -62,7 +68,8 @@
             group: 'Memory management',
             title: 'Multiprogramming, swapping, and contiguous allocation',
             summary: 'Memory management tracks which parts of RAM are free or assigned. Multiprogramming keeps several processes resident; swapping moves a process between RAM and backing storage.',
-            points: ['Contiguous allocation gives a process one continuous region of physical memory.', 'Fixed partitions are simple but can waste space inside a partition (internal fragmentation).', 'Variable partitions fit process-sized regions but leave separated free holes (external fragmentation).', 'Base and limit registers support relocation and bounds checking.'],
+            topics: ['Multiprogramming', 'Swapping', 'Contiguous allocation', 'Fixed and variable partitioning'],
+            points: ['Multiprogramming keeps multiple jobs in memory so the CPU can switch when one waits; the degree of multiprogramming is the number of resident processes.', 'Swapping moves a process image between RAM and backing storage, freeing memory for another process.', 'Contiguous allocation gives each process one continuous physical region; fixed partitions may be equal or unequal in size, while variable partitions are created to fit processes.', 'Fixed partitions can waste space inside an allocated partition (internal fragmentation); variable partitions can leave separated free holes (external fragmentation).', 'Base and limit registers support relocation and bounds checking.'],
             steps: ['Track each free region and process size.', 'Choose a region large enough for the process.', 'Split a variable-size hole when allocating.', 'On release, merge adjacent free regions when possible.'],
             exam: 'Compare fixed and variable partitions; classify a given memory waste as internal or external fragmentation.'
           },
@@ -71,7 +78,8 @@
             group: 'Memory allocation',
             title: 'Fragmentation, compaction, and fit strategies',
             summary: 'Placement policies choose a free hole for each process. They differ in search cost and in the shape of the remaining free space.',
-            points: ['First fit chooses the first adequate hole from the search start.', 'Best fit chooses the smallest adequate hole; it may leave many tiny holes.', 'Next fit resumes searching where the previous search ended.', 'Worst fit chooses the largest adequate hole.', 'Compaction moves allocated regions to combine free holes when relocation is supported.'],
+            topics: ['Internal and external fragmentation', 'Compaction', 'First fit', 'Best fit', 'Next fit', 'Worst fit'],
+            points: ['First fit chooses the first adequate free hole or partition from the search start.', 'Best fit chooses the smallest adequate free hole or partition; in fixed partitions, the unused remainder becomes internal fragmentation.', 'Next fit resumes searching after the previous placement.', 'Worst fit chooses the largest adequate free hole or partition.', 'Variable partitions split a selected hole and can leave external fragmentation; fixed partitions assign each partition to at most one process.', 'Compaction moves allocated regions to combine variable-size free holes when relocation is supported.'],
             steps: ['List free holes in address order.', 'For each process, apply the selected search rule.', 'Allocate from the chosen hole and retain the remainder.', 'Record failures and compare leftover free space after each choice.'],
             exam: 'Run all four fit algorithms against the same hole list and explain why first fit and best fit can produce different layouts.'
           },
@@ -80,16 +88,18 @@
             group: 'Address translation',
             title: 'Paging, segmentation, and logical-to-physical addresses',
             summary: 'Paging uses fixed-size pages and frames; segmentation uses variable-size logical regions. Both translate logical addresses, but their metadata and bounds checks differ.',
-            points: ['Paging splits a logical address into page number p and offset d; the page table maps p to frame f.', 'Physical address for paging is f × page size + d.', 'Segmentation splits the address into segment s and offset d; the segment table stores base and limit.', 'A segment offset is valid only when d < limit; physical address is base + d.'],
+            topics: ['Paging architecture', 'Logical-to-physical translation', 'Segmentation architecture', 'Address conversion'],
+            points: ['Paging divides logical memory into fixed-size pages and physical memory into same-size frames; the page table maps each page number p to a frame f.', 'Split a logical address into page number and offset using the page size; physical address = (frame number × page size) + offset.', 'Segmentation presents logical memory as variable-size sections; a segment table stores each segment’s base and limit.', 'A segment offset is valid only when offset < limit; physical address = base + offset. An invalid page or out-of-range segment offset causes a fault/trap.'],
             steps: ['For paging, divide by page size to get page number and remainder offset.', 'Check that the page-table entry exists.', 'Replace the page number with its frame number and preserve the offset.', 'For segmentation, check the offset against the segment limit before adding the base.'],
             exam: 'Translate one address using a page table and one using a segment table; show invalid-page and limit-violation cases.'
           },
           {
             number: 22,
             group: 'Virtual memory',
-            title: 'Page replacement: FIFO, LRU, and Optimal',
+            title: 'Page replacement: FCFS/FIFO, LRU, and Optimal',
             summary: 'When a requested page is absent and every frame is full, a replacement policy chooses which resident page to evict.',
-            points: ['FIFO evicts the page that arrived earliest and can exhibit Belady’s anomaly.', 'LRU evicts the page whose last use is farthest in the past.', 'Optimal evicts the page whose next use is farthest in the future; it is a benchmark, not an online policy.', 'A hit is not a fault; an empty-frame load is a fault but is not a replacement.'],
+            topics: ['Virtual memory', 'FCFS/FIFO', 'LRU', 'Optimal'],
+            points: ['FCFS/FIFO evicts the page that entered memory earliest; FIFO is the standard name for this page-replacement rule, and it can exhibit Belady’s anomaly.', 'LRU evicts the page whose last use is farthest in the past.', 'Optimal evicts the page whose next use is farthest in the future; it is a benchmark, not an online policy.', 'A hit is not a fault; an empty-frame load is a fault but is not a replacement.'],
             steps: ['Read one reference and test whether it is in RAM.', 'Record a hit or fault.', 'On a fault, load into an empty frame or select the victim by the chosen rule.', 'Update recency or arrival metadata, then continue.'],
             exam: 'Build the frame table and count hits/faults; keep FIFO arrival order separate from LRU last-use order.'
           },
@@ -98,7 +108,8 @@
             group: 'Disk scheduling',
             title: 'FCFS and SSTF disk scheduling',
             summary: 'Disk scheduling orders pending cylinder requests to reduce head movement while balancing responsiveness and fairness.',
-            points: ['FCFS services requests in arrival order; it is simple and fair but can cause long movement.', 'SSTF chooses the pending request nearest the current head; it often lowers movement but can starve distant requests.', 'Total head movement is the sum of absolute differences between consecutive head positions.'],
+            topics: ['Disk architecture', 'Disk scheduling', 'FCFS', 'SSTF'],
+            points: ['A rotating disk is organized into platters, tracks, and sectors; tracks at the same radius form a cylinder. The head moves between cylinders to access a request.', 'Access time includes seek time (moving the head), rotational latency (waiting for the sector), and transfer time.', 'FCFS services requests in arrival order; it is simple and fair but can cause long movement.', 'SSTF chooses the pending request nearest the current head; it often lowers movement but can starve distant requests.', 'Total head movement is the sum of absolute differences between consecutive head positions.'],
             steps: ['Record the initial head and request queue.', 'Apply the scheduling rule to choose the next request.', 'Add the distance from the current head.', 'Move the head and repeat until the queue is empty.'],
             exam: 'Write the service order separately from the total seek-distance calculation.'
           },
@@ -107,6 +118,7 @@
             group: 'Disk scheduling',
             title: 'SCAN, C-SCAN, LOOK, and C-LOOK',
             summary: 'Elevator-style algorithms service requests in a direction, then reverse or wrap around. Their boundary behavior distinguishes the variants.',
+            topics: ['SCAN', 'C-SCAN', 'LOOK', 'C-LOOK'],
             points: ['SCAN moves to the physical end before reversing; C-SCAN returns to the opposite end and continues in one direction.', 'LOOK reverses at the last pending request rather than traveling to the physical end.', 'C-LOOK wraps from the last request in one direction to the first pending request at the other side.', 'Whether a boundary or wrap movement counts depends on the specified seek metric; state your convention.'],
             steps: ['Sort pending requests around the current head.', 'Choose an initial direction.', 'Service requests in direction order.', 'Apply the algorithm’s reverse, boundary, or wrap rule.', 'Sum every head movement, including a wrap if the question counts it.'],
             exam: 'Compare SCAN vs LOOK and C-SCAN vs C-LOOK; include endpoint and wrap movement consistently.'
@@ -121,6 +133,7 @@
               lecture.group,
               lecture.title,
               lecture.summary,
+              ...lecture.topics,
               ...lecture.points,
               ...lecture.steps,
               lecture.exam
@@ -136,7 +149,8 @@
             <a class="lecture-map-card" href="#lecture-${lecture.number}">
               <span class="lecture-map-top"><span>Lecture ${lecture.number}</span><span>${lecture.group}</span></span>
               <strong>${lecture.title}</strong>
-              <span>${lecture.summary}</span>
+              <span class="lecture-map-summary">${lecture.summary}</span>
+              <span class="lecture-map-topics">Topics: ${lecture.topics.join(' · ')}</span>
             </a>
           `).join('');
           notes.innerHTML = matches.map((lecture) => `
@@ -330,8 +344,6 @@
           renderBanker();
         }
 
-        const DEFAULT_MEMORY_HOLES = [100, 500, 200, 300, 600];
-        const DEFAULT_MEMORY_PROCESSES = [212, 417, 112, 426];
         let memoryConfig = null;
         let memoryModel = [];
         let memoryCursor = 0;
@@ -360,13 +372,19 @@
         function allocateMemoryProcess(index) {
           const processSize = memoryConfig.processes[index];
           const strategy = memoryConfig.strategy;
+          const fixedPartitions = memoryConfig.partitionMode === 'fixed';
           const candidates = [];
+          let flatIndex = 0;
+          let segmentCount = 0;
           memoryModel.forEach((block, blockIndex) => {
             block.segments.forEach((segment, segmentIndex) => {
-              if (segment.type === 'free' && segment.size >= processSize) {
-                candidates.push({ blockIndex, segmentIndex, size: segment.size });
+              const availableSize = fixedPartitions ? block.size : segment.size;
+              if (segment.type === 'free' && availableSize >= processSize) {
+                candidates.push({ blockIndex, segmentIndex, flatIndex: flatIndex + segmentIndex, size: availableSize });
               }
             });
+            flatIndex += block.segments.length;
+            segmentCount += block.segments.length;
           });
 
           let candidate = null;
@@ -377,13 +395,11 @@
           } else if (strategy === 'worst') {
             candidate = candidates.reduce((worst, item) => !worst || item.size > worst.size ? item : worst, null);
           } else if (strategy === 'next' && candidates.length) {
-            const ordered = candidates
-              .map((item, index) => ({ ...item, candidateIndex: index }))
-              .sort((a, b) => {
-                const aDistance = (a.blockIndex - memoryNextFitIndex + memoryModel.length) % memoryModel.length;
-                const bDistance = (b.blockIndex - memoryNextFitIndex + memoryModel.length) % memoryModel.length;
-                return aDistance - bDistance || a.segmentIndex - b.segmentIndex;
-              });
+            const ordered = candidates.sort((a, b) => {
+              const aDistance = (a.flatIndex - memoryNextFitIndex + segmentCount) % segmentCount;
+              const bDistance = (b.flatIndex - memoryNextFitIndex + segmentCount) % segmentCount;
+              return aDistance - bDistance;
+            });
             candidate = ordered[0];
           }
 
@@ -392,17 +408,27 @@
               process: index + 1,
               size: processSize,
               success: false,
-              message: `P${index + 1} needs ${processSize} KB, but no remaining hole is large enough.`
+              message: fixedPartitions
+                ? `P${index + 1} needs ${processSize} KB, but no free partition is large enough.`
+                : `P${index + 1} needs ${processSize} KB, but no remaining hole is large enough.`
             };
           }
 
           const block = memoryModel[candidate.blockIndex];
           const freeSegment = block.segments[candidate.segmentIndex];
-          const remainder = freeSegment.size - processSize;
-          const replacement = [{ type: 'process', size: processSize, label: `P${index + 1}` }];
-          if (remainder > 0) replacement.push({ type: 'free', size: remainder });
+          const remainder = candidate.size - processSize;
+          const replacement = [{
+            type: 'process',
+            size: fixedPartitions ? block.size : processSize,
+            processSize,
+            label: `P${index + 1}`
+          }];
+          if (!fixedPartitions && remainder > 0) replacement.push({ type: 'free', size: remainder });
           block.segments.splice(candidate.segmentIndex, 1, ...replacement);
-          if (strategy === 'next') memoryNextFitIndex = candidate.blockIndex;
+          if (strategy === 'next') {
+            const updatedSegmentCount = memoryModel.reduce((count, item) => count + item.segments.length, 0);
+            memoryNextFitIndex = (candidate.flatIndex + 1) % updatedSegmentCount;
+          }
 
           return {
             process: index + 1,
@@ -410,19 +436,24 @@
             success: true,
             block: candidate.blockIndex + 1,
             remainder,
-            message: `P${index + 1} (${processSize} KB) is placed in Hole ${candidate.blockIndex + 1} using ${strategy} fit${remainder ? `, leaving ${remainder} KB free in that hole` : ''}.`
+            message: fixedPartitions
+              ? `P${index + 1} (${processSize} KB) is assigned to Partition ${candidate.blockIndex + 1} (${block.size} KB) using ${strategy} fit${remainder ? `, leaving ${remainder} KB as internal fragmentation` : ''}.`
+              : `P${index + 1} (${processSize} KB) is placed in Hole ${candidate.blockIndex + 1} using ${strategy} fit${remainder ? `, leaving ${remainder} KB free in that hole` : ''}.`
           };
         }
 
         function renderMemory() {
           const blocksHost = document.getElementById('memoryBlocks');
+          const fixedPartitions = memoryConfig.partitionMode === 'fixed';
           blocksHost.innerHTML = memoryModel.map((block) => `
             <div class="memory-hole">
-              <div class="memory-hole-label">HOLE ${block.id} / ${block.size} KB</div>
+              <div class="memory-hole-label">${fixedPartitions ? 'PARTITION' : 'HOLE'} ${block.id} / ${block.size} KB</div>
               <div class="memory-segments">${block.segments.map((segment) => `
                 <div class="memory-segment ${segment.type}">
                   <span>${segment.type === 'free' ? 'Free' : segment.label}</span>
-                  <small>${segment.size} KB</small>
+                  <small>${fixedPartitions && segment.type === 'process'
+                    ? `${segment.processSize} KB used · ${segment.size - segment.processSize} KB internal fragmentation`
+                    : `${segment.size} KB`}</small>
                 </div>
               `).join('')}</div>
             </div>
@@ -430,25 +461,49 @@
 
           const freeSizes = memoryModel.flatMap((block) => block.segments.filter((segment) => segment.type === 'free').map((segment) => segment.size));
           const freeTotal = freeSizes.reduce((sum, size) => sum + size, 0);
+          const internalWaste = fixedPartitions
+            ? memoryModel.reduce((sum, block) => sum + block.segments.reduce((blockSum, segment) =>
+              blockSum + (segment.type === 'process' ? segment.size - segment.processSize : 0), 0), 0)
+            : 0;
           const latest = memoryHistory[memoryCursor - 1];
           document.getElementById('memoryProgress').textContent = `${memoryCursor} / ${memoryConfig.processes.length} processes processed`;
           document.getElementById('memoryFreeTotal').textContent = `Free: ${freeTotal} KB`;
-          document.getElementById('memoryHoleCount').textContent = `${freeSizes.length} free ${freeSizes.length === 1 ? 'hole' : 'holes'}`;
+          document.getElementById('memoryHoleCount').textContent = fixedPartitions
+            ? `${freeSizes.length} available ${freeSizes.length === 1 ? 'partition' : 'partitions'}`
+            : `${freeSizes.length} free ${freeSizes.length === 1 ? 'hole' : 'holes'}`;
+          document.getElementById('memoryInternalWaste').textContent = `Internal fragmentation: ${internalWaste} KB`;
           document.getElementById('memoryStep').textContent = memoryCursor >= memoryConfig.processes.length
             ? 'All processes processed'
             : `Next: P${memoryCursor + 1} / ${memoryConfig.processes.length}`;
           document.getElementById('memoryNarration').textContent = latest
             ? latest.message
-            : 'Load the example, then allocate one process at a time. This model uses variable-size partitions, so leftover free space remains a hole.';
+            : fixedPartitions
+              ? 'Each fixed partition holds at most one process. Choose a free partition that fits; any unused capacity becomes internal fragmentation.'
+              : 'Load the example, then allocate one process at a time. Variable-size partitions split the selected hole, leaving any remainder available.';
           document.getElementById('memoryNext').disabled = memoryCursor >= memoryConfig.processes.length;
         }
 
         function initializeMemoryLab() {
+          const partitionMode = document.getElementById('memoryPartitionMode');
+          const sizesLabel = document.getElementById('memorySizesLabel');
+          const modeBadge = document.getElementById('memoryModeBadge');
+
+          function updatePartitionModeLabel() {
+            const fixedPartitions = partitionMode.value === 'fixed';
+            sizesLabel.textContent = fixedPartitions ? 'Partition sizes (KB)' : 'Free holes (KB)';
+            modeBadge.textContent = fixedPartitions ? 'Fixed partitions' : 'Variable partitions';
+          }
+
           function readConfig() {
             const holes = parsePositiveList(document.getElementById('memoryHolesInput').value);
             const processes = parsePositiveList(document.getElementById('memoryProcessesInput').value);
             if (!holes || !processes) {
-              memoryConfig = { holes: [], processes: [], strategy: document.getElementById('memoryFitSelect').value };
+              memoryConfig = {
+                holes: [],
+                processes: [],
+                strategy: document.getElementById('memoryFitSelect').value,
+                partitionMode: partitionMode.value
+              };
               resetMemoryModel();
               renderMemory();
               document.getElementById('memoryStep').textContent = 'Input error';
@@ -458,12 +513,14 @@
             memoryConfig = {
               holes,
               processes,
-              strategy: document.getElementById('memoryFitSelect').value
+              strategy: document.getElementById('memoryFitSelect').value,
+              partitionMode: partitionMode.value
             };
             return true;
           }
 
           function loadConfig() {
+            updatePartitionModeLabel();
             if (!readConfig()) return;
             resetMemoryModel();
             renderMemory();
@@ -476,6 +533,7 @@
             renderMemory();
           });
           document.getElementById('memoryFitSelect').addEventListener('change', loadConfig);
+          partitionMode.addEventListener('change', loadConfig);
           document.getElementById('memoryNext').addEventListener('click', () => {
             if (memoryCursor >= memoryConfig.processes.length) return;
             const result = allocateMemoryProcess(memoryCursor);

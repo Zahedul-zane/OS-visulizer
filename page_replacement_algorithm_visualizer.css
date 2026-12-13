@@ -1587,12 +1587,20 @@
       line-height: 1.35;
     }
 
-    .lecture-map-card span:last-child {
+    .lecture-map-summary,
+    .lecture-map-topics {
       display: block;
       margin-top: 6px;
       color: var(--ink-secondary);
       font-size: 11px;
       line-height: 1.4;
+    }
+
+    .lecture-map-topics {
+      padding-top: 7px;
+      border-top: 1px solid var(--border-hairline);
+      color: var(--ink-muted);
+      font-size: 10px;
     }
 
     .lecture-notes {
@@ -1813,6 +1821,10 @@
       gap: 10px;
     }
 
+    .memory-input-grid {
+      grid-template-columns: minmax(140px, 1fr) minmax(140px, 1fr) minmax(150px, 0.8fr) minmax(150px, 0.8fr) auto;
+    }
+
     .lab-input-grid .field { min-width: 0; }
     .lab-input-grid .btn { min-height: 38px; }
 
@@ -1960,6 +1972,7 @@
     @media (max-width: 900px) {
       .lecture-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
       .lab-input-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .memory-input-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .disk-input-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .memory-blocks { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     }
