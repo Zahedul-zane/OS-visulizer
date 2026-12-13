@@ -1425,4 +1425,571 @@
       .study-card { padding: 16px; }
       .study-term-grid { grid-template-columns: 1fr; }
     }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .course-nav {
+      position: sticky;
+      top: 10px;
+      z-index: 20;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 7px;
+      border: 1px solid var(--border-hairline);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.94);
+      box-shadow: var(--shadow-card);
+      backdrop-filter: blur(12px);
+    }
+
+    .course-nav a {
+      padding: 8px 13px;
+      border-radius: 999px;
+      color: var(--ink-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .course-nav a:hover,
+    .course-nav a:focus-visible {
+      background: var(--bg-subtle);
+      color: var(--ink-primary);
+      outline: none;
+    }
+
+    .course-hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(220px, 0.42fr);
+      align-items: center;
+      gap: 28px;
+      padding: clamp(22px, 4vw, 42px);
+      background:
+        radial-gradient(circle at 85% 20%, rgba(29, 78, 216, 0.08), transparent 34%),
+        var(--bg-card);
+    }
+
+    .course-hero h2 {
+      max-width: 760px;
+      margin: 12px 0 0;
+      font-family: var(--font-serif);
+      font-size: clamp(32px, 5vw, 54px);
+      font-weight: 500;
+      letter-spacing: -0.035em;
+      line-height: 1.04;
+    }
+
+    .course-hero-copy > p {
+      max-width: 670px;
+      margin: 16px 0 0;
+      color: var(--ink-secondary);
+      font-size: 15px;
+    }
+
+    .course-hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+      margin-top: 20px;
+    }
+
+    .course-hero-stats {
+      display: grid;
+      gap: 8px;
+    }
+
+    .course-hero-stats > div {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      background: rgba(255, 255, 255, 0.74);
+    }
+
+    .course-hero-stats strong {
+      font-family: var(--font-mono);
+      font-size: 18px;
+    }
+
+    .course-hero-stats span,
+    .course-count {
+      color: var(--ink-secondary);
+      font-size: 11px;
+    }
+
+    .course-section { scroll-margin-top: 88px; }
+
+    .course-section-title {
+      margin: 5px 0 0;
+      font-family: var(--font-serif);
+      font-size: clamp(25px, 3vw, 34px);
+      font-weight: 500;
+      line-height: 1.2;
+    }
+
+    .notes-heading { align-items: flex-end; }
+    .lecture-search { width: min(100%, 300px); }
+    .lecture-search .text-input { background: var(--bg-card); }
+
+    .lecture-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .lecture-map-card {
+      min-height: 128px;
+      padding: 15px;
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      background: var(--bg-card);
+      color: inherit;
+      text-decoration: none;
+      transition: transform 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+    }
+
+    .lecture-map-card:hover,
+    .lecture-map-card:focus-visible {
+      transform: translateY(-2px);
+      border-color: var(--active-border);
+      box-shadow: var(--shadow-card);
+      outline: none;
+    }
+
+    .lecture-map-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      color: var(--ink-muted);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      text-transform: uppercase;
+    }
+
+    .lecture-map-card strong {
+      display: block;
+      margin-top: 10px;
+      font-size: 13px;
+      line-height: 1.35;
+    }
+
+    .lecture-map-card span:last-child {
+      display: block;
+      margin-top: 6px;
+      color: var(--ink-secondary);
+      font-size: 11px;
+      line-height: 1.4;
+    }
+
+    .lecture-notes {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .lecture-note {
+      scroll-margin-top: 90px;
+      padding: 19px;
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-lg);
+      background: var(--bg-card);
+      box-shadow: var(--shadow-card);
+    }
+
+    .lecture-note-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .lecture-number,
+    .lab-badge {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid var(--border-hairline);
+      border-radius: 999px;
+      padding: 4px 9px;
+      background: var(--bg-canvas);
+      color: var(--ink-secondary);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      white-space: nowrap;
+    }
+
+    .lecture-group {
+      color: var(--ink-muted);
+      font-family: var(--font-mono);
+      font-size: 9px;
+      letter-spacing: 0.05em;
+      text-align: right;
+      text-transform: uppercase;
+    }
+
+    .lecture-note h3,
+    .lab-heading h3 {
+      margin: 10px 0 0;
+      font-family: var(--font-serif);
+      font-size: 22px;
+      font-weight: 500;
+      line-height: 1.2;
+    }
+
+    .lecture-note > p,
+    .lab-heading p {
+      margin: 8px 0 0;
+      color: var(--ink-secondary);
+      font-size: 12.5px;
+    }
+
+    .lecture-note h4 {
+      margin: 14px 0 6px;
+      font-size: 11px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .lecture-note ul {
+      display: grid;
+      gap: 5px;
+      margin: 0;
+      padding-left: 18px;
+      color: var(--ink-secondary);
+      font-size: 12px;
+    }
+
+    .lecture-note ol {
+      display: grid;
+      gap: 5px;
+      margin: 0;
+      padding-left: 20px;
+      color: var(--ink-secondary);
+      font-size: 12px;
+    }
+
+    .lecture-exam-focus {
+      margin-top: 13px;
+      padding: 10px 12px;
+      border-left: 2px solid var(--active-ink);
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+      background: var(--active-bg);
+      color: var(--ink-primary);
+      font-size: 11px;
+    }
+
+    .empty-search {
+      padding: 18px;
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-md);
+      color: var(--ink-secondary);
+      text-align: center;
+    }
+
+    .lab-card {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding: clamp(16px, 2.5vw, 24px);
+      scroll-margin-top: 88px;
+    }
+
+    .lab-heading {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    .lab-heading h3 { margin-top: 4px; font-size: 26px; }
+    .lab-heading p { max-width: 760px; font-size: 13px; }
+    .lab-heading .study-card-label { margin-bottom: 4px; }
+
+    .lab-live-output {
+      padding: 13px 15px;
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      background: var(--bg-canvas);
+    }
+
+    .lab-live-output p {
+      margin: 5px 0 0;
+      color: var(--ink-secondary);
+      font-size: 13px;
+    }
+
+    .lab-step-count {
+      color: var(--ink-muted);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .lab-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .lab-footnote {
+      margin: 0;
+      color: var(--ink-muted);
+      font-size: 11px;
+    }
+
+    .peterson-state-grid {
+      display: grid;
+      grid-template-columns: 1fr minmax(110px, 0.6fr) 1fr;
+      gap: 10px;
+    }
+
+    .peterson-process,
+    .peterson-shared {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      min-width: 0;
+      padding: 14px;
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      background: var(--bg-canvas);
+    }
+
+    .peterson-process strong,
+    .peterson-shared strong { font-family: var(--font-mono); font-size: 12px; }
+    .peterson-process span,
+    .peterson-shared span { color: var(--ink-secondary); font-size: 11px; }
+    .peterson-process.is-critical { border-color: var(--hit-ink); background: var(--hit-bg); }
+    .peterson-process.is-waiting { border-color: var(--evict-ink); background: var(--evict-bg); }
+    .peterson-process.is-active { box-shadow: inset 0 0 0 1px var(--active-ink); }
+    .peterson-shared { justify-content: center; text-align: center; }
+
+    .banker-summary,
+    .disk-summary {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 9px;
+    }
+
+    .banker-summary > div,
+    .disk-summary > div {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 11px 13px;
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      background: var(--bg-canvas);
+    }
+
+    .banker-summary span,
+    .disk-summary span { color: var(--ink-muted); font-size: 10px; text-transform: uppercase; }
+    .banker-summary strong,
+    .disk-summary strong { font-family: var(--font-mono); font-size: 13px; }
+    .banker-table { min-width: 720px; }
+    .banker-table .banker-done { background: var(--hit-bg); }
+    .banker-table .banker-next { box-shadow: inset 3px 0 var(--active-ink); }
+    .banker-table td:last-child { color: var(--ink-secondary); font-size: 10px; }
+
+    .lab-input-grid {
+      display: grid;
+      grid-template-columns: minmax(140px, 1fr) minmax(140px, 1fr) minmax(150px, 0.8fr) auto;
+      align-items: end;
+      gap: 10px;
+    }
+
+    .lab-input-grid .field { min-width: 0; }
+    .lab-input-grid .btn { min-height: 38px; }
+
+    .memory-blocks {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .memory-hole {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 110px;
+      overflow: hidden;
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      background: var(--bg-canvas);
+    }
+
+    .memory-hole-label {
+      padding: 7px 8px;
+      border-bottom: 1px solid var(--border-hairline);
+      color: var(--ink-muted);
+      font-family: var(--font-mono);
+      font-size: 9px;
+    }
+
+    .memory-segments {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      min-height: 70px;
+    }
+
+    .memory-segment {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-height: 34px;
+      padding: 5px 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.7);
+      font-family: var(--font-mono);
+      font-size: 10px;
+    }
+
+    .memory-segment.process { background: var(--active-bg); color: var(--active-ink); }
+    .memory-segment.free { background: var(--hit-bg); color: var(--hit-ink); }
+    .memory-segment small { font-family: var(--font-sans); font-size: 9px; }
+
+    .memory-summary {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      color: var(--ink-secondary);
+      font-family: var(--font-mono);
+      font-size: 10px;
+    }
+
+    .address-tabs { align-self: flex-start; }
+    .address-form {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 12px;
+    }
+
+    .address-form .field { width: min(100%, 230px); }
+    .address-form .lab-footnote { flex: 1 1 100%; }
+    #translateAddress { align-self: flex-start; }
+
+    .address-result-steps {
+      display: grid;
+      gap: 5px;
+      margin-top: 6px;
+      color: var(--ink-secondary);
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+
+    .address-result-steps strong { color: var(--ink-primary); }
+
+    .disk-input-grid {
+      grid-template-columns: minmax(190px, 1.4fr) minmax(110px, 0.5fr) minmax(135px, 0.8fr) minmax(160px, 1fr) auto;
+    }
+
+    .disk-track {
+      position: relative;
+      display: flex;
+      justify-content: space-between;
+      height: 35px;
+      padding-top: 15px;
+      color: var(--ink-muted);
+      font-family: var(--font-mono);
+      font-size: 9px;
+    }
+
+    .disk-track::before {
+      position: absolute;
+      top: 8px;
+      right: 0;
+      left: 0;
+      height: 2px;
+      background: var(--border-strong);
+      content: "";
+    }
+
+    .disk-head-marker {
+      position: absolute;
+      z-index: 1;
+      top: 3px;
+      left: 26.6%;
+      width: 12px;
+      height: 12px;
+      border: 2px solid var(--bg-card);
+      border-radius: 50%;
+      background: var(--active-ink);
+      box-shadow: 0 0 0 1px var(--active-ink);
+      transform: translateX(-50%);
+      transition: left 180ms ease;
+    }
+
+    .disk-path {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      min-height: 30px;
+    }
+
+    .disk-path-chip {
+      padding: 5px 8px;
+      border: 1px solid var(--border-hairline);
+      border-radius: 999px;
+      background: var(--bg-canvas);
+      color: var(--ink-secondary);
+      font-family: var(--font-mono);
+      font-size: 10px;
+    }
+
+    .disk-path-chip.active { border-color: var(--active-ink); background: var(--active-bg); color: var(--active-ink); }
+    .disk-path-chip.done { border-color: var(--hit-border); background: var(--hit-bg); color: var(--hit-ink); }
+    .disk-path-chip.wrap { border-style: dashed; color: var(--evict-ink); }
+
+    @media (max-width: 900px) {
+      .lecture-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .lab-input-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .disk-input-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .memory-blocks { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 720px) {
+      .course-hero { grid-template-columns: 1fr; }
+      .course-hero-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .course-hero-stats > div { align-items: flex-start; flex-direction: column; gap: 2px; padding: 9px; }
+      .course-nav { top: 6px; border-radius: var(--radius-lg); }
+      .course-nav a { padding: 7px 9px; font-size: 10px; }
+      .lecture-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .lecture-notes { grid-template-columns: 1fr; }
+      .notes-heading { align-items: stretch; }
+      .lab-heading { flex-direction: column; gap: 8px; }
+      .peterson-state-grid { grid-template-columns: 1fr 0.7fr 1fr; gap: 6px; }
+      .peterson-process,
+      .peterson-shared { padding: 9px; }
+      .banker-summary,
+      .disk-summary { grid-template-columns: 1fr; }
+      .memory-blocks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 430px) {
+      .course-hero-stats { grid-template-columns: 1fr; }
+      .course-hero-stats > div { align-items: baseline; flex-direction: row; }
+      .lecture-grid { grid-template-columns: 1fr 1fr; }
+      .lab-input-grid,
+      .disk-input-grid { grid-template-columns: 1fr; }
+      .peterson-state-grid { grid-template-columns: 1fr; }
+      .peterson-shared { order: -1; }
+      .memory-blocks { grid-template-columns: 1fr 1fr; }
+    }
   
